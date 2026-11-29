@@ -56,13 +56,23 @@ It runs **local speech models (Whisper, Bodhan Flex and Parakeet TDT)** on your 
 
 ## ⚡ Key Features
 
-- 🌐 **Works in Every Windows App**: Dictate anywhere you can type. Slack, Word, Notion, IDEs, Discord, Chrome, WhatsApp Desktop, terminal windows, and custom apps.
-- 🔒 **On-Device Speech**: With a local model, speech recognition runs entirely on your hardware. Dictation works offline after the model download, and your recordings stay on your PC.
-- 🚀 **Hardware Acceleration**: Choose lightweight CPU mode or lightning-fast NVIDIA GPU acceleration (CUDA 12.8 support).
-- 🌍 **Over 100 Languages**: Automatic language detection across global languages (English, Spanish, French, German, Japanese, Mandarin, Arabic, and more), plus 27 regional Indic dialects and bilingual Hinglish.
-- 🦉 **Your Companion, Your Way**: Customise your floating desk companion with multiple styles: Owl, Sleepy Cat, Little Cloud, Friendly Robot, Minimal Waveform, or Glowing Pebble.
-- ✍️ **Intelligent AI Polish**: Keep pure verbatim speech with basic punctuation, or enable optional AI cleanup (via Gemini or Ollama) for smart formatting, disfluency removal, voice rewrites, and meeting summaries.
-- 📝 **Word book & Labs**: Teach Owlio your spellings and spoken shortcuts, browse your dictations by day, and turn on extras like meeting notes and voice rewrites in Labs.
+- 🌐 **Works in Every Windows App**: Dictate anywhere you can type — VS Code, Slack, Outlook, Notion, Discord, Chrome, WhatsApp Desktop, terminal windows, and custom apps.
+- 🔒 **On-Device or Cloud Speech**: Run **Whisper, Bodhan Flex, or Parakeet TDT** completely offline on CPU or NVIDIA GPU (CUDA 12.8), or switch to **Groq Cloud** (`whisper-large-v3-turbo`, `whisper-large-v3`) or **OpenAI Speech** (`gpt-4o-mini-transcribe`, `gpt-4o-transcribe`, `whisper-1`).
+- ✍️ **Flexible Writing AI & Tones**: Keep pure verbatim speech with basic punctuation, or enable optional AI cleanup, structured lists/steps, voice rewrites (*"make this shorter"*), Hindi Romanization, and meeting summaries using **Google AI Studio (Gemini)** (free tier supported), **OpenAI** (including **GPT-6 Luna**), or local **Ollama**.
+- 🌍 **Over 100 Languages**: Automatic language detection across 100+ global languages, 27 regional Indic languages/dialects, and bilingual Hinglish (Devanagari or Romanized English letters).
+- 🦉 **Owlio 2.0 Interface & Living Appearance Studio**: Clean single-level sidebar (**Workspace** & **Settings**), macOS/iOS-style grouped settings with instant auto-save, Obsidian Dark & Alabaster Light themes, and 7 animated floating companions (**Owlio Owl**, **Sleepy Cat**, **Little Cloud**, **Friendly Robot**, **Mini Waveform**, **Glowing Pebble**, and **Firefly**) on an interactive cosmos preview stage.
+- 📝 **Dictionary & Meetings**: Teach Owlio custom spellings and voice snippets, auto-learn spellings from edits, browse searchable daily dictation history, and record up to 2-hour meetings with a two-pane transcript & AI summary archive.
+- 🎙️ **Pro Microphone Controls**: Built-in live level meter, 5-second voice quality diagnostic with playback, and persistent toggles for Noise Suppression, Auto Gain Control (AGC), and Echo Cancellation for USB/studio microphones.
+
+### Cloud Speech & Writing AI Models
+
+| Capability | Provider | Built-in Models |
+| :--- | :--- | :--- |
+| **Cloud Speech** | **Groq Cloud** | `whisper-large-v3-turbo` *(default)*, `whisper-large-v3` |
+| **Cloud Speech** | **OpenAI** | `gpt-4o-mini-transcribe` *(default)*, `gpt-4o-transcribe`, `whisper-1` |
+| **Writing AI** | **Google AI Studio (Gemini)** | `gemini-2.5-flash-lite` *(default, free tier)*, `gemini-2.5-flash`, `gemini-2.5-pro`, `gemini-3.1-flash-lite-preview`, `gemini-3-flash-preview`, `gemini-2.0-flash` |
+| **Writing AI** | **OpenAI** | `gpt-6-luna` *(default · recommended)*, `gpt-6-astra`, `gpt-5.6-luna`, `gpt-5.4-mini`, `gpt-5.4-nano`, `gpt-5.4`, `gpt-5-mini`, `gpt-4.1-mini`, `gpt-4o-mini` |
+| **Local Writing AI** | **Ollama** | Any installed local Ollama model (e.g. `llama3.2`, `qwen2.5`) for voice rewrites and meeting summaries |
 
 ---
 
@@ -85,7 +95,7 @@ Full speech recognition with automatic language detection, including:
 
 ### English dictation with Underdog Bark 3.0 Pro
 
-Select **Speech & models → Change speech model → Underdog Bark 3.0 Pro · English**. Set the spoken language to English (or automatic detection), then choose **Set up model** / **Download**. The model has about 1.25 GB of weights and needs a Full speech package. Choose the NVIDIA GPU package in Advanced local speech for CUDA acceleration; CPU execution is also supported. Setup builds a separate runtime and connects it only after the model loads successfully.
+Select **Voice & Models → Local speech model → Underdog Bark 3.0 Pro**. Set the spoken language to English (or automatic detection), then choose **Set up** / **Download**. The model has about 1.25 GB of weights and needs a Full speech package. Choose the NVIDIA GPU package in **Troubleshooting & storage → Repair package** for CUDA acceleration; CPU execution is also supported. Setup builds a separate runtime and connects it only after the model loads successfully.
 
 Bark Pro is English-only and preserves spoken fillers. Owlio's optional writing cleanup and dictionary replacements run afterward. Whisper vocabulary prompts do not apply to Parakeet decoding. Recordings are processed in bounded, overlapping chunks to limit memory use.
 
@@ -95,7 +105,7 @@ Source: [Bark Pro model card](https://huggingface.co/ConwayResearch/Underdog-Bar
 
 ### Model links and licenses
 
-The links below open the publishers' model pages. Built-in models are selected under **Speech & models**. For a custom Hinglish checkpoint, open **Advanced models**, paste its model-page URL and choose **Download URL**; a Full speech package is required for Transformers checkpoints. Model weights download separately and keep their own license terms.
+The links below open the publishers' model pages. Built-in models are selected under **Voice & Models**. For a custom Hinglish checkpoint, open **Import custom Hugging Face model**, paste its model-page URL and choose **Import**; a Full speech package is required for Transformers checkpoints. Model weights download separately and keep their own license terms.
 
 | Model / download page | Use in Owlio | Publisher-declared license |
 | --- | --- | --- |
@@ -147,17 +157,17 @@ On first launch, Owlio's interactive setup assistant handles everything in an is
 1. **Lightweight CPU**: Whisper without PyTorch (~200 MB, minimal resource footprint).
 2. **Full CPU**: Full PyTorch & Hugging Face Transformers models.
 3. **NVIDIA GPU**: CUDA 12.8 GPU-accelerated transcription for the fastest local recognition.
-4. **Cloud Mode**: Connect your own Groq or Gemini API keys if you prefer zero local disk usage.
+4. **Cloud Mode**: Connect your own **Groq**, **OpenAI**, or **Google AI Studio (Gemini)** API keys if you prefer zero local disk usage.
 
-Speech models download on demand and can be stored on any drive you specify in **Settings → Advanced Storage**.
+Speech models download on demand and can be stored on any drive you specify in **Voice & Models → Troubleshooting & storage**.
 
 ---
 
 ## 🛡️ Privacy by Architecture
 
 - **Audio Stays on Your Machine**: When using local Whisper models, all audio processing occurs exclusively on your CPU or GPU. No voice recordings are ever sent to remote servers.
-- **Local Profile Storage**: Dictation history, personal dictionary entries, drafts, and custom snippets live inside your private Windows user profile (`%APPDATA%/Owlio`).
-- **Optional Cloud AI**: Cloud speech recognition (Groq) or AI writing polish (Gemini / Ollama) is strictly opt-in and uses your own API keys.
+- **Local Profile Storage & Encrypted Keys**: Dictation history, personal dictionary entries, snippets, and settings live inside your private Windows user profile (`%APPDATA%/Owlio`). Optional API keys are encrypted locally using Windows DPAPI (`safeStorage`).
+- **Optional Cloud AI**: Cloud speech recognition (**Groq** / **OpenAI**) and AI writing polish (**Google AI Studio Gemini** / **OpenAI** / **Ollama**) are strictly opt-in and use your own API keys.
 - **No Account Needed**: Owlio runs in guest mode by default. Guests get every local feature and send no usage data at all.
 - **Reporting Only If You Sign In**: Signing in is optional. Signed-in accounts accept the Terms of Use and send basic usage counts (activity, model and language categories, timings, success or failure). Audio, dictated text, API keys, window titles and your email are never included in usage events. Sign out at any time to return to guest mode. Read the full [Privacy Notice](https://theshubzworld.github.io/OwliO/legal/privacy-notice.html).
 
