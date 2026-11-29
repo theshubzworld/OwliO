@@ -17,7 +17,7 @@ export interface MetricEvent {
   properties: MetricProperties;
 }
 const enums: Record<string, readonly string[]> = {
-  provider: ['local', 'groq'],
+  provider: ['local', 'groq', 'openai'],
   model: [
     'tiny',
     'base',

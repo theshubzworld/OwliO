@@ -1,6 +1,16 @@
 import type { AppSettings, DictionaryItem, HistoryItem, LearnedWord, MeetingNote, SnippetItem, WritingPreference } from './store';
 import { normalizeShortcut } from '../shared/shortcuts';
-import { DEFAULT_GROQ_SPEECH_MODEL, GROQ_SPEECH_MODELS, speechModelId } from '../shared/speechModels';
+import {
+  DEFAULT_GEMINI_WRITING_MODEL,
+  DEFAULT_GROQ_SPEECH_MODEL,
+  DEFAULT_OPENAI_SPEECH_MODEL,
+  DEFAULT_OPENAI_WRITING_MODEL,
+  GEMINI_WRITING_MODELS,
+  GROQ_SPEECH_MODELS,
+  OPENAI_SPEECH_MODELS,
+  OPENAI_WRITING_MODELS,
+  speechModelId,
+} from '../shared/speechModels';
 import { SPEECH_LANGUAGE_CODES } from '../shared/speechLanguages';
 import { BAR_DESIGNS } from '../shared/barDesigns';
 
@@ -41,14 +51,18 @@ function localUrl(value: unknown): string {
 export function validateSettings(value: unknown): AppSettings {
   const s = record(value);
   return {
-    provider: choice(s.provider, ['local', 'groq']),
-    groqApiKey: text(s.groqApiKey, 4096),
+    provider: choice(s.provider, ['local', 'groq', 'openai']),
+    groqApiKey: text(s.groqApiKey, 4096).trim(),
     groqSttModel: choice(s.groqSttModel ?? DEFAULT_GROQ_SPEECH_MODEL, GROQ_SPEECH_MODELS.map(model => model.id)),
+    openaiApiKey: text(s.openaiApiKey ?? '', 4096).trim(),
+    openaiSttModel: choice(s.openaiSttModel ?? DEFAULT_OPENAI_SPEECH_MODEL, OPENAI_SPEECH_MODELS.map(model => model.id)),
+    openaiWritingModel: choice(s.openaiWritingModel ?? DEFAULT_OPENAI_WRITING_MODEL, OPENAI_WRITING_MODELS.map(model => model.id)),
     formattingProvider: s.formattingProvider === 'gemini' || s.formattingProvider === 'auto' ? 'ai' : choice(s.formattingProvider ?? 'basic', ['basic', 'ai']),
-    writingProvider: choice(s.writingProvider ?? (s.formattingProvider === 'gemini' ? 'gemini' : 'off'), ['off','gemini','local']),
+    writingProvider: choice(s.writingProvider ?? (s.formattingProvider === 'gemini' ? 'gemini' : 'off'), ['off', 'gemini', 'openai', 'local']),
     geminiApiKey: text(s.geminiApiKey ?? '', 4096).trim(),
+    geminiModel: choice(s.geminiModel ?? DEFAULT_GEMINI_WRITING_MODEL, GEMINI_WRITING_MODELS.map(model => model.id)),
     geminiStructuredFormatting: boolean(s.geminiStructuredFormatting ?? true),
-    romanizationProvider: choice(s.romanizationProvider ?? 'off', ['off', 'gemini']),
+    romanizationProvider: choice(s.romanizationProvider ?? 'off', ['off', 'gemini', 'openai']),
     autoLearnCorrections: boolean(s.autoLearnCorrections ?? false),
     contextAwarePunctuation: boolean(s.contextAwarePunctuation ?? true),
     punctuationMode: choice(s.punctuationMode ?? 'auto', ['auto','full','minimal']),

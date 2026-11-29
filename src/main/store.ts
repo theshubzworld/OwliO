@@ -6,7 +6,16 @@ import { pathToFileURL } from 'url';
 import { supportsSpeechLanguage, languageName } from '../shared/speechLanguages';
 import type { WritingProvider } from '../shared/writingConfig';
 import type { BarDesign } from '../shared/barDesigns';
-import { DEFAULT_GROQ_SPEECH_MODEL, type GroqSpeechModel } from '../shared/speechModels';
+import {
+  DEFAULT_GEMINI_WRITING_MODEL,
+  DEFAULT_GROQ_SPEECH_MODEL,
+  DEFAULT_OPENAI_SPEECH_MODEL,
+  DEFAULT_OPENAI_WRITING_MODEL,
+  type GeminiWritingModel,
+  type GroqSpeechModel,
+  type OpenAiSpeechModel,
+  type OpenAiWritingModel,
+} from '../shared/speechModels';
 import { dictionaryItem, historyItem, learnedWord, list, meetingNote, record, snippetItem, text, validateSettings, writingPreference } from './validation';
 
 export interface SnippetItem {
@@ -17,14 +26,18 @@ export interface SnippetItem {
 }
 
 export interface AppSettings {
-  provider: 'groq' | 'local';
+  provider: 'groq' | 'local' | 'openai';
   groqApiKey: string;
   groqSttModel: GroqSpeechModel;
+  openaiApiKey: string;
+  openaiSttModel: OpenAiSpeechModel;
+  openaiWritingModel: OpenAiWritingModel;
   formattingProvider: 'auto' | 'basic' | 'gemini' | 'ai';
   writingProvider: WritingProvider;
   geminiApiKey: string;
+  geminiModel: GeminiWritingModel;
   geminiStructuredFormatting: boolean;
-  romanizationProvider: 'off' | 'gemini';
+  romanizationProvider: 'off' | 'gemini' | 'openai';
   autoLearnCorrections: boolean;
   contextAwarePunctuation: boolean;
   punctuationMode: 'auto' | 'full' | 'minimal';
@@ -115,9 +128,13 @@ const DEFAULT_DATA: AppData = {
     provider: 'local',
     groqApiKey: '',
     groqSttModel: DEFAULT_GROQ_SPEECH_MODEL,
+    openaiApiKey: '',
+    openaiSttModel: DEFAULT_OPENAI_SPEECH_MODEL,
+    openaiWritingModel: DEFAULT_OPENAI_WRITING_MODEL,
     formattingProvider: 'basic',
     writingProvider: 'off',
     geminiApiKey: '',
+    geminiModel: DEFAULT_GEMINI_WRITING_MODEL,
     geminiStructuredFormatting: true,
     romanizationProvider: 'off',
     autoLearnCorrections: false,
@@ -181,18 +198,18 @@ export class Store {
       const raw = record(JSON.parse(fs.readFileSync(this.filePath, 'utf8')));
       const settings = { ...DEFAULT_DATA.settings, ...record(raw.settings) };
       const previous = record(raw.settings);
-      const retiredSpeech = previous.provider === 'openai' || previous.provider === 'mock';
+      const retiredSpeech = previous.provider === 'mock';
       if (retiredSpeech) settings.provider = 'local';
       // Labs: people who already saved meeting notes keep the feature switched on.
       if (previous.meetingNotesEnabled === undefined && Array.isArray(raw.meetings) && raw.meetings.length > 0) settings.meetingNotesEnabled = true;
-      if (previous.writingProvider === undefined || ['groq','openai'].includes(String(previous.writingProvider))) {
+      if (previous.writingProvider === undefined || String(previous.writingProvider) === 'groq') {
         settings.writingProvider = previous.formattingProvider === 'gemini' || previous.geminiApiKey ? 'gemini' : previous.provider === 'local' && previous.formattingProvider === 'auto' ? 'local' : 'off';
       }
-      if (settings.writingProvider !== 'gemini') settings.formattingProvider = 'basic';
+      if (!['gemini', 'openai'].includes(String(settings.writingProvider))) settings.formattingProvider = 'basic';
       if (settings.writingProvider === 'off') settings.instructModeEnabled = false;
       // Removed speech choices return to setup without discarding history or other preferences.
       settings.setupCompleted = retiredSpeech ? false : previous.setupCompleted === undefined ? true : settings.setupCompleted;
-      for (const key of ['groqApiKey', 'geminiApiKey'] as const) {
+      for (const key of ['groqApiKey', 'geminiApiKey', 'openaiApiKey'] as const) {
         const value = text(settings[key], 20000);
         if (value.startsWith('encrypted:')) {
           settings[key] = safeStorage.decryptString(Buffer.from(value.slice(10), 'base64'));
@@ -210,7 +227,7 @@ export class Store {
       };
       // Migrate legacy plaintext keys and discard ephemeral blob URLs on the first read.
       this.cache = loaded;
-      if (loaded.settings.groqApiKey || loaded.settings.geminiApiKey || retiredSpeech || previous.openaiApiKey !== undefined) this.commit(loaded);
+      if (loaded.settings.groqApiKey || loaded.settings.geminiApiKey || loaded.settings.openaiApiKey || retiredSpeech) this.commit(loaded);
       this.pruneAudio(loaded.history);
       return loaded;
     } catch {
@@ -220,7 +237,7 @@ export class Store {
 
   private commit(next: AppData): void {
     const disk = structuredClone(next);
-    for (const key of ['groqApiKey', 'geminiApiKey'] as const) {
+    for (const key of ['groqApiKey', 'geminiApiKey', 'openaiApiKey'] as const) {
       if (disk.settings[key]) {
         if (!safeStorage.isEncryptionAvailable()) throw new Error('Windows credential encryption is unavailable. API keys were not saved.');
         disk.settings[key] = 'encrypted:' + safeStorage.encryptString(disk.settings[key]).toString('base64');
@@ -249,9 +266,12 @@ export class Store {
     const next = validateSettings({ ...this.data.settings, ...patch });
     if(!supportsSpeechLanguage(next.provider,next.localSttModel,next.dictationLanguage))throw new Error(`${languageName(next.dictationLanguage)} is not available with the selected speech model. Choose a compatible speech model or another spoken language.`);
     if (next.provider === 'groq' && !next.groqApiKey.trim()) throw new Error('Enter a Groq API key before selecting Groq.');
-    if ((next.formattingProvider === 'gemini' || next.formattingProvider === 'ai' && next.writingProvider === 'gemini' || next.instructModeEnabled && next.writingProvider === 'gemini') && !next.geminiApiKey.trim()) throw new Error('Enter your Vertex API key before selecting Gemini cleanup.');
-    if (next.romanizationProvider === 'gemini' && !next.geminiApiKey.trim()) throw new Error('Enter your Vertex API key before selecting Gemini Roman Hinglish.');
-    if (next.formattingProvider === 'ai' && next.writingProvider !== 'gemini') throw new Error('Connect a Writing AI using Gemini before enabling AI cleanup. Ollama supports rewrites and meeting summaries.');
+    if (next.provider === 'openai' && !next.openaiApiKey.trim()) throw new Error('Enter an OpenAI API key before selecting OpenAI.');
+    if ((next.formattingProvider === 'gemini' || next.formattingProvider === 'ai' && next.writingProvider === 'gemini' || next.instructModeEnabled && next.writingProvider === 'gemini') && !next.geminiApiKey.trim()) throw new Error('Enter your Gemini API key before selecting Gemini cleanup.');
+    if ((next.formattingProvider === 'ai' && next.writingProvider === 'openai' || next.instructModeEnabled && next.writingProvider === 'openai') && !next.openaiApiKey.trim()) throw new Error('Enter your OpenAI API key before selecting OpenAI cleanup.');
+    if (next.romanizationProvider === 'gemini' && !next.geminiApiKey.trim()) throw new Error('Enter your Gemini API key before selecting Gemini Roman Hinglish.');
+    if (next.romanizationProvider === 'openai' && !next.openaiApiKey.trim()) throw new Error('Enter your OpenAI API key before selecting OpenAI Roman Hinglish.');
+    if (next.formattingProvider === 'ai' && !['gemini', 'openai'].includes(next.writingProvider)) throw new Error('Connect a Writing AI using Gemini or OpenAI before enabling AI cleanup. Ollama supports rewrites and meeting summaries.');
     if (next.instructModeEnabled && next.writingProvider === 'off') throw new Error('Connect a Writing AI before enabling voice rewrites.');
     return next;
   }

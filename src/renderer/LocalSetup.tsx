@@ -1,7 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Download, Check, ChevronDown, Mic, Settings2, ArrowRight, Cloud, Laptop, RefreshCw, FolderOpen, Trash2, Copy } from 'lucide-react';
 import { RUNTIME_PRESETS, SETUP_MODELS, recommendedPreset, type RuntimePreset, type SetupModel, type SetupAction, type SetupRequest, type LocalSetupStatus, type StorageTarget } from '../shared/localSetup';
-import { DEFAULT_GROQ_SPEECH_MODEL, GROQ_SPEECH_MODELS, type GroqSpeechModel } from '../shared/speechModels';
+import {
+  DEFAULT_GROQ_SPEECH_MODEL,
+  DEFAULT_OPENAI_SPEECH_MODEL,
+  GROQ_SPEECH_MODELS,
+  OPENAI_SPEECH_MODELS,
+  type GroqSpeechModel,
+  type OpenAiSpeechModel,
+} from '../shared/speechModels';
+import { SegmentedControl } from './ui';
 import type { AppSettings } from '../main/store';
 import { AudioRecorder } from './audioRecorder';
 import owlioLogo from '../../assets/brand/owlio-logo.png';
@@ -572,8 +580,10 @@ export function FirstRunSetup({
   onAccount?: () => void;
 }) {
   const [choice, setChoice] = useState<'welcome' | 'local' | 'cloud'>('welcome');
+  const [cloudProvider, setCloudProvider] = useState<'groq' | 'openai'>('groq');
   const [key, setKey] = useState('');
   const [groqModel, setGroqModel] = useState<GroqSpeechModel>(DEFAULT_GROQ_SPEECH_MODEL);
+  const [openaiModel, setOpenaiModel] = useState<OpenAiSpeechModel>(DEFAULT_OPENAI_SPEECH_MODEL);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -598,12 +608,11 @@ export function FirstRunSetup({
     setError('');
     try {
       await api().cancelLocalSetup();
-      const updated = await api().updateSettings({
-        provider: 'groq',
-        groqApiKey: key.trim(),
-        groqSttModel: groqModel,
-        setupCompleted: true,
-      });
+      const patch: Partial<AppSettings> =
+        cloudProvider === 'openai'
+          ? { provider: 'openai', openaiApiKey: key.trim(), openaiSttModel: openaiModel, setupCompleted: true }
+          : { provider: 'groq', groqApiKey: key.trim(), groqSttModel: groqModel, setupCompleted: true };
+      const updated = await api().updateSettings(patch);
       setKey('');
       onChange(updated);
       onDone();
@@ -634,7 +643,7 @@ export function FirstRunSetup({
           <button type="button" className="setup-choice" onClick={() => setChoice('cloud')}>
             <Cloud size={28} />
             <strong>With a cloud provider</strong>
-            <span>Send audio to Groq. API key required.</span>
+            <span>Send audio to Groq or OpenAI. API key required.</span>
             <b>Set up cloud speech →</b>
           </button>
         </div>
@@ -651,17 +660,48 @@ export function FirstRunSetup({
             ← Other setup options
           </button>
           <h3>Cloud speech recognition</h3>
-          <p className="muted">Audio is sent to Groq Whisper. Provider usage limits or charges may apply.</p>
+          <p className="muted">Audio is sent to your chosen cloud provider. Provider usage limits or charges may apply.</p>
           <div className="v2-field">
-            <label className="v2-mini-label" htmlFor="setup-groq-key">Groq API key</label>
-            <input id="setup-groq-key" className="input" type="password" value={key} onChange={(event) => setKey(event.target.value)} autoComplete="off" spellCheck={false} required placeholder="gsk_…" />
+            <span className="v2-mini-label">Cloud provider</span>
+            <SegmentedControl<'groq' | 'openai'>
+              ariaLabel="Cloud speech provider"
+              value={cloudProvider}
+              onChange={(next) => { setCloudProvider(next); setKey(''); setError(''); }}
+              options={[
+                { value: 'groq', label: 'Groq Cloud' },
+                { value: 'openai', label: 'OpenAI' },
+              ]}
+            />
           </div>
           <div className="v2-field">
-            <label className="v2-mini-label" htmlFor="setup-groq-model">Whisper model</label>
-            <select id="setup-groq-model" className="select" value={groqModel} onChange={(event) => setGroqModel(event.target.value as GroqSpeechModel)}>
-              {GROQ_SPEECH_MODELS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
-            </select>
+            <label className="v2-mini-label" htmlFor="setup-cloud-key">{cloudProvider === 'openai' ? 'OpenAI API key' : 'Groq API key'}</label>
+            <input
+              id="setup-cloud-key"
+              className="input"
+              type="password"
+              value={key}
+              onChange={(event) => setKey(event.target.value)}
+              autoComplete="off"
+              spellCheck={false}
+              required
+              placeholder={cloudProvider === 'openai' ? 'sk-…' : 'gsk_…'}
+            />
           </div>
+          {cloudProvider === 'openai' ? (
+            <div className="v2-field">
+              <label className="v2-mini-label" htmlFor="setup-openai-model">OpenAI speech model</label>
+              <select id="setup-openai-model" className="select" value={openaiModel} onChange={(event) => setOpenaiModel(event.target.value as OpenAiSpeechModel)}>
+                {OPENAI_SPEECH_MODELS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+              </select>
+            </div>
+          ) : (
+            <div className="v2-field">
+              <label className="v2-mini-label" htmlFor="setup-groq-model">Whisper model</label>
+              <select id="setup-groq-model" className="select" value={groqModel} onChange={(event) => setGroqModel(event.target.value as GroqSpeechModel)}>
+                {GROQ_SPEECH_MODELS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+              </select>
+            </div>
+          )}
           <p className="muted">Stored with Windows encryption. You can change this anytime in Voice &amp; Models.</p>
           <div>
             <button type="submit" className="btn btn-primary" disabled={saving || !key.trim()}>

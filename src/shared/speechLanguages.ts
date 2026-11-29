@@ -128,9 +128,9 @@ export function documentedModelLanguages(model:string):string[]|null {
   return null;
 }
 export function providerSupportsLanguage(provider:string,language:string):boolean {
-  if(!['local','groq'].includes(provider)||!SPEECH_LANGUAGE_CODES.includes(language))return false;
+  if(!['local','groq','openai'].includes(provider)||!SPEECH_LANGUAGE_CODES.includes(language))return false;
   if(provider==='local')return true;
-  return language==='auto'||language==='hinglish'||WHISPER_LANGUAGES.some(item=>item.code===language&&(language!=='yue'||provider==='groq'));
+  return language==='auto'||language==='hinglish'||WHISPER_LANGUAGES.some(item=>item.code===language&&(language!=='yue'||provider==='groq'||provider==='openai'));
 }
 export function supportsSpeechLanguage(provider:string,model:string,language:string):boolean {
   if(!providerSupportsLanguage(provider,language))return false;

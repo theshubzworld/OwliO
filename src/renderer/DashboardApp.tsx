@@ -48,7 +48,17 @@ import {
   Keyboard,
 } from 'lucide-react';
 import { ShortcutSettings } from './ShortcutSettings';
-import { DEFAULT_GROQ_SPEECH_MODEL, GROQ_SPEECH_MODELS, groqSpeechModelLabel, speechModelLabel } from '../shared/speechModels';
+import {
+  DEFAULT_GEMINI_WRITING_MODEL,
+  DEFAULT_GROQ_SPEECH_MODEL,
+  DEFAULT_OPENAI_SPEECH_MODEL,
+  DEFAULT_OPENAI_WRITING_MODEL,
+  GROQ_SPEECH_MODELS,
+  OPENAI_SPEECH_MODELS,
+  groqSpeechModelLabel,
+  openAiSpeechModelLabel,
+  speechModelLabel,
+} from '../shared/speechModels';
 import { AccountPrivacy, AdminDashboard } from './AccountPrivacy';
 import { accountAccessError } from '../shared/accountAccess';
 import type { AccountStatus } from '../shared/cloud';
@@ -70,8 +80,8 @@ type DashboardTab = 'dictation' | 'words' | 'setup' | 'labs' | 'notetaker' | 'st
 const TAB_ALIASES: Record<string, DashboardTab> = { dictionary: 'words', snippets: 'words', insights: 'dictation', scratchpad: 'dictation', setup: 'models', style: 'text', labs: 'notetaker' };
 type SettingsSection = 'speech' | 'text' | 'general' | 'style';
 const SETTINGS_FIELDS: Record<SettingsSection, string[]> = {
-  speech: ['localSttModel', 'provider', 'groqApiKey', 'groqSttModel', 'localSttUrl', 'dictationLanguage'],
-  text: ['writingProvider', 'localLlmModel', 'groqApiKey', 'formattingProvider', 'geminiApiKey', 'romanizationProvider', 'localLlmUrl', 'instructModeEnabled'],
+  speech: ['localSttModel', 'provider', 'groqApiKey', 'groqSttModel', 'openaiApiKey', 'openaiSttModel', 'localSttUrl', 'dictationLanguage'],
+  text: ['writingProvider', 'localLlmModel', 'groqApiKey', 'openaiApiKey', 'openaiWritingModel', 'formattingProvider', 'geminiApiKey', 'geminiModel', 'romanizationProvider', 'localLlmUrl', 'instructModeEnabled'],
   general: ['barDesign', 'microphoneDeviceId', 'micNoiseSuppression', 'micAutoGainControl', 'micEchoCancellation', 'hotkey', 'mode', 'retainAudio', 'startWithWindows'],
   style: ['writingStyle', 'geminiStructuredFormatting', 'contextAwarePunctuation', 'punctuationMode', 'autoLearnCorrections'],
 };
@@ -128,9 +138,13 @@ export const DashboardApp: React.FC = () => {
     provider: 'local',
     groqApiKey: '',
     groqSttModel: DEFAULT_GROQ_SPEECH_MODEL,
+    openaiApiKey: '',
+    openaiSttModel: DEFAULT_OPENAI_SPEECH_MODEL,
+    openaiWritingModel: DEFAULT_OPENAI_WRITING_MODEL,
     formattingProvider: 'basic',
     writingProvider: 'off',
     geminiApiKey: '',
+    geminiModel: DEFAULT_GEMINI_WRITING_MODEL,
     geminiStructuredFormatting: true,
     romanizationProvider: 'off',
     autoLearnCorrections: false,
@@ -196,6 +210,7 @@ export const DashboardApp: React.FC = () => {
   const meetingStartingRef = useRef(false);
   const [isMeetingStarting, setIsMeetingStarting] = useState(false);
   const [meetingError, setMeetingError] = useState('');
+  const [meetingWarning, setMeetingWarning] = useState('');
   const [meetingRecoveries, setMeetingRecoveries] = useState<{id:string;createdAt:number;seconds:number}[]>([]);
   const [recoveringId, setRecoveringId] = useState('');
   useEffect(() => {
@@ -384,6 +399,9 @@ export const DashboardApp: React.FC = () => {
     setSettings((previous:any)=>({...previous,provider,dictationLanguage:language}));
     if(provider!=='local'){
       setChoosingLanguage(false);
+      // When switching to a cloud provider before a key is entered, let the user enter and save their key first without flashing an error.
+      if (provider === 'groq' && !settingsSnapshot.current.groqApiKey?.trim()) return;
+      if (provider === 'openai' && !settingsSnapshot.current.openaiApiKey?.trim()) return;
       void persistPatch({ provider, dictationLanguage: language });
       return;
     }
@@ -728,12 +746,13 @@ export const DashboardApp: React.FC = () => {
     setCurrentMeetingSummary(note.summary);
     setCurrentActionItems(note.actions || []);
     setMeetingNotes(previous => [note, ...previous.filter(item => item.id !== note.id)]);
-    if (note.warning) setMeetingError(note.warning);
+    setSelectedMeetingId(note.id);
+    setMeetingWarning(note.warning || '');
   };
   const startMeetingRecording = async () => {
     if (meetingStartingRef.current || meetingSessionRef.current || isSummarizing) return;
     meetingStartingRef.current = true;
-    setIsMeetingStarting(true); setMeetingError('');
+    setIsMeetingStarting(true); setMeetingError(''); setMeetingWarning('');
     meetingRecorderRef.current ??= new AudioRecorder();
     setMeetingDuration(0);
     setCurrentMeetingSummary(null);
@@ -800,8 +819,9 @@ export const DashboardApp: React.FC = () => {
   };
 
   const formatMeetingTime = (sec: number) => {
-    const mins = Math.floor(sec / 60);
-    const s = sec % 60;
+    const total = Math.max(0, Math.round(sec || 0));
+    const mins = Math.floor(total / 60);
+    const s = total % 60;
     return `${mins}:${s < 10 ? '0' : ''}${s}`;
   };
 
@@ -847,10 +867,15 @@ export const DashboardApp: React.FC = () => {
   const microphoneName = audioDevices.find(device => device.deviceId === settings.microphoneDeviceId)?.label || 'System default';
   const speechModelName = settings.provider === 'local'
     ? speechModelLabel(settings.localSttModel || 'base')
-    : `Groq · ${groqSpeechModelLabel(settings.groqSttModel)}`;
-  const outputScript = settings.romanizationProvider === 'gemini' && usesHindiConversion(settings.dictationLanguage) ? 'Roman Hinglish · Gemini'
+    : settings.provider === 'openai'
+      ? `OpenAI · ${openAiSpeechModelLabel(settings.openaiSttModel)}`
+      : `Groq · ${groqSpeechModelLabel(settings.groqSttModel)}`;
+  const outputScript = (settings.romanizationProvider === 'gemini' || settings.romanizationProvider === 'openai') && usesHindiConversion(settings.dictationLanguage)
+    ? `Roman Hinglish · ${settings.romanizationProvider === 'openai' ? 'OpenAI' : 'Gemini'}`
     : 'Speech model’s original script';
-  const cleanupName = settings.formattingProvider==='basic'?'Basic punctuation':`Writing AI · ${writingProvider(settings)}`;
+  const cleanupName = settings.formattingProvider === 'basic'
+    ? 'Basic punctuation'
+    : `Writing AI · ${writingProvider(settings) === 'openai' ? 'OpenAI' : writingProvider(settings) === 'gemini' ? 'Gemini' : writingProvider(settings)}`;
 
   const selectedMeeting =
     meetingNotes.find((m) => m.id === selectedMeetingId) ||
@@ -1028,6 +1053,8 @@ export const DashboardApp: React.FC = () => {
                   <div className="home-hero-pills">
                     {settings.provider === 'groq' && !settings.groqApiKey?.trim() ? (
                       <StatusPill tone="warn" label="Add Groq key" onClick={() => setActiveTab('models')} />
+                    ) : settings.provider === 'openai' && !settings.openaiApiKey?.trim() ? (
+                      <StatusPill tone="warn" label="Add OpenAI key" onClick={() => setActiveTab('models')} />
                     ) : (
                       <StatusPill tone="ready" label="Ready" pulse />
                     )}
@@ -1343,6 +1370,22 @@ export const DashboardApp: React.FC = () => {
 
                 {meetingError && <div className="v2-alert v2-alert-danger" role="alert">{meetingError}</div>}
 
+                {meetingWarning && (
+                  <div className="v2-alert v2-alert-warn" role="status" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
+                    <span>{meetingWarning}</span>
+                    <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                      {writingProvider(settings) === 'off' && (
+                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => setActiveTab('text')}>
+                          Connect Writing AI
+                        </button>
+                      )}
+                      <button type="button" className="btn btn-ghost btn-sm" onClick={() => setMeetingWarning('')}>
+                        Dismiss
+                      </button>
+                    </div>
+                  </div>
+                )}
+
                 {isMeetingRecording && (
                   <div className="meeting-live-banner" role="status">
                     <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -1432,7 +1475,13 @@ export const DashboardApp: React.FC = () => {
                   {/* Right Document Pane */}
                   <SettingGroup title="Meeting notes">
                   <div className="meeting-doc">
-                    {selectedMeeting ? (
+                    {selectedMeeting ? (() => {
+                      const hasDistinctSummary = Boolean(
+                        selectedMeeting.summary &&
+                        selectedMeeting.summary.trim() !== (selectedMeeting.transcript || '').trim()
+                      );
+                      const copyPayload = hasDistinctSummary ? selectedMeeting.summary : (selectedMeeting.transcript || selectedMeeting.summary || '');
+                      return (
                       <>
                         <div className="meeting-doc-header">
                           <div>
@@ -1441,15 +1490,15 @@ export const DashboardApp: React.FC = () => {
                               {new Date(selectedMeeting.timestamp).toLocaleString()} · {formatMeetingTime(selectedMeeting.duration || 0)}
                             </p>
                           </div>
-                          {selectedMeeting.summary && (
-                            <button className="btn btn-secondary btn-sm" onClick={() => handleCopyHistory(selectedMeeting.summary, selectedMeeting.id)}>
+                          {copyPayload && (
+                            <button className="btn btn-secondary btn-sm" onClick={() => handleCopyHistory(copyPayload, selectedMeeting.id)}>
                               {copiedId === selectedMeeting.id ? <Check size={14} /> : <Copy size={14} />}
-                              <span>{copiedId === selectedMeeting.id ? 'Copied' : 'Copy summary'}</span>
+                              <span>{copiedId === selectedMeeting.id ? 'Copied' : hasDistinctSummary ? 'Copy summary' : 'Copy transcript'}</span>
                             </button>
                           )}
                         </div>
 
-                        {selectedMeeting.summary && (
+                        {hasDistinctSummary && (
                           <div className="meeting-section">
                             <h4>Summary</h4>
                             <p className="meeting-summary-text">{selectedMeeting.summary}</p>
@@ -1473,8 +1522,15 @@ export const DashboardApp: React.FC = () => {
                             <div className="meeting-transcript-box">{selectedMeeting.transcript}</div>
                           </div>
                         )}
+
+                        {!hasDistinctSummary && writingProvider(settings) === 'off' && (
+                          <p className="muted" style={{ fontSize: 'var(--text-xs)' }}>
+                            Transcript saved. Connect Gemini or Ollama in Writing &amp; Tone to generate AI summaries and action items.
+                          </p>
+                        )}
                       </>
-                    ) : (
+                      );
+                    })() : (
                       <div className="history-empty">
                         <FileText size={28} style={{ opacity: 0.45 }} />
                         <p>Start a recording above to capture a transcript and AI summary.{writingProvider(settings) === 'off' ? ' Connect Gemini or Ollama in Writing & Tone to add summaries.' : ''}</p>
@@ -1516,15 +1572,22 @@ export const DashboardApp: React.FC = () => {
                 <SettingGroup title="Speech engine">
                   <SettingRow
                     title="Processing"
-                    description={settings.provider === 'local' ? 'Audio stays private on this computer and works offline.' : 'Fast cloud transcription via Groq Whisper.'}
+                    description={
+                      settings.provider === 'local'
+                        ? 'Audio stays private on this computer and works offline.'
+                        : settings.provider === 'openai'
+                          ? 'Cloud transcription via OpenAI Speech API.'
+                          : 'Fast cloud transcription via Groq Whisper.'
+                    }
                     control={
-                      <SegmentedControl<'local' | 'groq'>
+                      <SegmentedControl<'local' | 'groq' | 'openai'>
                         ariaLabel="Dictation provider"
-                        value={settings.provider === 'groq' ? 'groq' : 'local'}
+                        value={settings.provider === 'groq' ? 'groq' : settings.provider === 'openai' ? 'openai' : 'local'}
                         onChange={(val) => void chooseSpokenLanguage(settings.dictationLanguage, val)}
                         options={[
                           { value: 'local', label: 'On this PC', icon: <Laptop size={14} /> },
                           { value: 'groq', label: 'Groq Cloud', icon: <Cloud size={14} /> },
+                          { value: 'openai', label: 'OpenAI', icon: <Sparkles size={14} /> },
                         ]}
                       />
                     }
@@ -1542,9 +1605,18 @@ export const DashboardApp: React.FC = () => {
                             placeholder="gsk_…"
                             value={settings.groqApiKey || ''}
                             onChange={(e) => setSettings({ ...settings, groqApiKey: e.target.value })}
-                            onKeyDown={(e) => { if (e.key === 'Enter') saveSecretFields(['groqApiKey']); }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' && settings.groqApiKey?.trim()) {
+                                void persistPatch({ provider: 'groq', groqApiKey: settings.groqApiKey.trim(), dictationLanguage: settings.dictationLanguage });
+                              }
+                            }}
                           />
-                          <button type="button" className="btn btn-primary btn-sm" disabled={saving || !secretDirty('groqApiKey')} onClick={() => saveSecretFields(['groqApiKey'])}>
+                          <button
+                            type="button"
+                            className="btn btn-primary btn-sm"
+                            disabled={saving || !settings.groqApiKey?.trim() || (!secretDirty('groqApiKey') && savedSettings?.provider === 'groq')}
+                            onClick={() => void persistPatch({ provider: 'groq', groqApiKey: settings.groqApiKey.trim(), dictationLanguage: settings.dictationLanguage })}
+                          >
                             Save key
                           </button>
                         </div>
@@ -1565,6 +1637,59 @@ export const DashboardApp: React.FC = () => {
                               label: m.id === 'whisper-large-v3-turbo' ? 'Large v3 Turbo' : 'Large v3',
                             }))}
                           />
+                        }
+                      />
+                    </>
+                  )}
+
+                  {settings.provider === 'openai' && (
+                    <>
+                      <SettingRow title="OpenAI API key" description="Stored with Windows encryption. Shared with Writing AI." htmlFor="openai-speech-key">
+                        <div className="inline-save-row">
+                          <input
+                            id="openai-speech-key"
+                            autoComplete="off"
+                            type="password"
+                            className="input"
+                            placeholder="sk-…"
+                            value={settings.openaiApiKey || ''}
+                            onChange={(e) => setSettings({ ...settings, openaiApiKey: e.target.value })}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' && settings.openaiApiKey?.trim()) {
+                                void persistPatch({ provider: 'openai', openaiApiKey: settings.openaiApiKey.trim(), dictationLanguage: settings.dictationLanguage });
+                              }
+                            }}
+                          />
+                          <button
+                            type="button"
+                            className="btn btn-primary btn-sm"
+                            disabled={saving || !settings.openaiApiKey?.trim() || (!secretDirty('openaiApiKey') && savedSettings?.provider === 'openai')}
+                            onClick={() => void persistPatch({ provider: 'openai', openaiApiKey: settings.openaiApiKey.trim(), dictationLanguage: settings.dictationLanguage })}
+                          >
+                            Save key
+                          </button>
+                        </div>
+                      </SettingRow>
+                      <SettingRow
+                        title="OpenAI speech model"
+                        description="Choose between GPT-4o Transcribe models and classic Whisper-1."
+                        htmlFor="openai-stt-model"
+                        control={
+                          <select
+                            id="openai-stt-model"
+                            aria-label="OpenAI speech model"
+                            className="select select-compact"
+                            value={settings.openaiSttModel || DEFAULT_OPENAI_SPEECH_MODEL}
+                            onChange={(e) => {
+                              const openaiSttModel = e.target.value;
+                              setSettings((previous: any) => ({ ...previous, openaiSttModel }));
+                              void persistPatch({ openaiSttModel });
+                            }}
+                          >
+                            {OPENAI_SPEECH_MODELS.map((m) => (
+                              <option key={m.id} value={m.id}>{m.label}</option>
+                            ))}
+                          </select>
                         }
                       />
                     </>

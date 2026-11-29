@@ -497,7 +497,7 @@ app.whenReady().then(() => {
       if (!pasted) throw new Error('Could not paste. Your words are on the clipboard; use Ctrl+V in your text field.');
       inserted = true;
       const metricSettings=store.getSettings();
-      captureMetric('dictation_completed',{provider:metricSettings.provider,model:metricSettings.provider==='groq'?(metricSettings.groqSttModel==='whisper-large-v3'?'large-v3':'turbo'):metricSettings.localSttModel,language:metricSettings.dictationLanguage,audio_seconds:audioSeconds,words:result.formattedText.trim().split(/\s+/).length,is_rewrite:result.isInstruct,duration_ms:Date.now()-metricsStarted});
+      captureMetric('dictation_completed',{provider:metricSettings.provider,model:metricSettings.provider==='groq'?(metricSettings.groqSttModel==='whisper-large-v3'?'large-v3':'turbo'):metricSettings.provider==='openai'?'custom':metricSettings.localSttModel,language:metricSettings.dictationLanguage,audio_seconds:audioSeconds,words:result.formattedText.trim().split(/\s+/).length,is_rewrite:result.isInstruct,duration_ms:Date.now()-metricsStarted});
       if (activeSession !== session) return;
       // Failure to save history must never reclassify a successful insertion or paste twice.
       try {

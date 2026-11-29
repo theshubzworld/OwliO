@@ -55,7 +55,7 @@ export function WritingMemory({ view }: { view: 'preferences' | 'vocabulary' }) 
       title={view === 'preferences' ? 'Custom writing rules' : 'Learned spellings'}
       hint={
         view === 'preferences'
-          ? 'Applied automatically when Gemini AI cleanup is active.'
+          ? 'Applied automatically when Gemini or OpenAI cleanup is active.'
           : 'Accepted spellings automatically fix future dictations.'
       }
       className="writing-memory"

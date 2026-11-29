@@ -2,6 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { Check } from 'lucide-react';
 import type { AppSettings } from '../main/store';
 import { usesHindiConversion } from '../shared/speechLanguages';
+import {
+  DEFAULT_GEMINI_WRITING_MODEL,
+  DEFAULT_OPENAI_WRITING_MODEL,
+  GEMINI_WRITING_MODELS,
+  OPENAI_WRITING_MODELS,
+  type GeminiWritingModel,
+  type OpenAiWritingModel,
+} from '../shared/speechModels';
 import { LocalModels } from './LocalModels';
 import { WritingMemory } from './WritingMemory';
 import { SegmentedControl, SettingGroup, SettingRow, ToggleSwitch } from './ui';
@@ -26,7 +34,7 @@ export function WritingSettings({
   secretDirty?: (key: keyof AppSettings) => boolean;
   saving?: boolean;
 }) {
-  const writer = (settings.writingProvider || 'off') as 'off' | 'gemini' | 'local';
+  const writer = (settings.writingProvider || 'off') as 'off' | 'gemini' | 'openai' | 'local';
   const [localReady, setLocalReady] = useState(false);
 
   useEffect(() => {
@@ -58,11 +66,18 @@ export function WritingSettings({
   }, [writer, settings.localLlmModel, settings.localLlmUrl]);
 
   const geminiKeyDirty = Boolean(secretDirty?.('geminiApiKey'));
-  const ready = writer === 'gemini' ? Boolean(settings.geminiApiKey.trim()) && !geminiKeyDirty : writer === 'local' && localReady;
-  const gemini = settings.formattingProvider !== 'basic' && writer === 'gemini' && ready;
+  const openaiKeyDirty = Boolean(secretDirty?.('openaiApiKey'));
+  const ready =
+    writer === 'gemini'
+      ? Boolean(settings.geminiApiKey.trim()) && !geminiKeyDirty
+      : writer === 'openai'
+        ? Boolean((settings.openaiApiKey || '').trim()) && !openaiKeyDirty
+        : writer === 'local' && localReady;
+  const cloudCleanupReady = (writer === 'gemini' || writer === 'openai') && ready;
+  const aiCleanupActive = settings.formattingProvider !== 'basic' && cloudCleanupReady;
   const hindiActive = usesHindiConversion(settings.dictationLanguage);
 
-  const chooseWriter = (writingProvider: 'off' | 'gemini' | 'local') =>
+  const chooseWriter = (writingProvider: 'off' | 'gemini' | 'openai' | 'local') =>
     onChange({ writingProvider, formattingProvider: 'basic', instructModeEnabled: false }, true);
 
   return (
@@ -70,53 +85,127 @@ export function WritingSettings({
       <SettingGroup title="Writing AI">
         <SettingRow
           title="AI provider"
-          description="Gemini powers AI cleanup, voice rewrites, and meeting summaries. Ollama runs locally."
+          description="Gemini and OpenAI power AI cleanup, voice rewrites, and meeting summaries. Ollama runs locally."
           control={
-            <SegmentedControl<'off' | 'gemini' | 'local'>
+            <SegmentedControl<'off' | 'gemini' | 'openai' | 'local'>
               ariaLabel="Writing AI provider"
               value={writer}
               onChange={chooseWriter}
               options={[
                 { value: 'off', label: 'Off' },
                 { value: 'gemini', label: 'Gemini' },
+                { value: 'openai', label: 'OpenAI' },
                 { value: 'local', label: 'Ollama' },
               ]}
             />
           }
         >
           {(writer === 'gemini' || settings.romanizationProvider === 'gemini') && (
-            <div className="v2-field">
-              <label className="v2-mini-label" htmlFor="gemini-api-key">Gemini Vertex API key</label>
-              <div className="inline-save-row">
-                <input
-                  id="gemini-api-key"
-                  aria-label="Gemini Vertex API key"
-                  className="input"
-                  type="password"
-                  autoComplete="off"
-                  spellCheck={false}
-                  placeholder="Paste your Gemini Vertex API key…"
-                  value={settings.geminiApiKey}
-                  onChange={(event) => onChange({ geminiApiKey: event.target.value }, false)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && onSaveSecret) onSaveSecret(['geminiApiKey']);
-                  }}
-                />
-                {onSaveSecret && (
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-sm"
-                    disabled={saving || !geminiKeyDirty}
-                    onClick={() => onSaveSecret(['geminiApiKey'])}
-                  >
-                    Save key
-                  </button>
+            <>
+              <div className="v2-field">
+                <label className="v2-mini-label" htmlFor="gemini-api-key">Google AI Studio API key</label>
+                <div className="inline-save-row">
+                  <input
+                    id="gemini-api-key"
+                    aria-label="Google AI Studio API key"
+                    className="input"
+                    type="password"
+                    autoComplete="off"
+                    spellCheck={false}
+                    placeholder="AIza…"
+                    value={settings.geminiApiKey}
+                    onChange={(event) => onChange({ geminiApiKey: event.target.value }, false)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && onSaveSecret) onSaveSecret(['geminiApiKey']);
+                    }}
+                  />
+                  {onSaveSecret && (
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      disabled={saving || !geminiKeyDirty}
+                      onClick={() => onSaveSecret(['geminiApiKey'])}
+                    >
+                      Save key
+                    </button>
+                  )}
+                </div>
+                {geminiKeyDirty && settings.geminiApiKey.trim() ? (
+                  <p className="muted" style={{ fontSize: 'var(--text-xs)' }}>Click Save key to enable Gemini AI cleanup, voice rewrites, and meeting summaries.</p>
+                ) : (
+                  <p className="muted" style={{ fontSize: 'var(--text-xs)' }}>Get a free key at aistudio.google.com. Stored with Windows encryption.</p>
                 )}
               </div>
-              {geminiKeyDirty && settings.geminiApiKey.trim() && (
-                <p className="muted" style={{ fontSize: 'var(--text-xs)' }}>Click Save key to enable Gemini AI cleanup and voice rewrites.</p>
-              )}
-            </div>
+
+              <div className="v2-field">
+                <label className="v2-mini-label" htmlFor="gemini-writing-model">Gemini model</label>
+                <select
+                  id="gemini-writing-model"
+                  aria-label="Gemini model"
+                  className="select"
+                  value={settings.geminiModel || DEFAULT_GEMINI_WRITING_MODEL}
+                  onChange={(event) => onChange({ geminiModel: event.target.value as GeminiWritingModel }, true)}
+                >
+                  {GEMINI_WRITING_MODELS.map((model) => (
+                    <option key={model.id} value={model.id}>{model.label}</option>
+                  ))}
+                </select>
+              </div>
+            </>
+          )}
+
+          {(writer === 'openai' || settings.romanizationProvider === 'openai') && (
+            <>
+              <div className="v2-field">
+                <label className="v2-mini-label" htmlFor="openai-api-key">OpenAI API key</label>
+                <div className="inline-save-row">
+                  <input
+                    id="openai-api-key"
+                    aria-label="OpenAI API key"
+                    className="input"
+                    type="password"
+                    autoComplete="off"
+                    spellCheck={false}
+                    placeholder="sk-…"
+                    value={settings.openaiApiKey || ''}
+                    onChange={(event) => onChange({ openaiApiKey: event.target.value }, false)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && onSaveSecret) onSaveSecret(['openaiApiKey']);
+                    }}
+                  />
+                  {onSaveSecret && (
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      disabled={saving || !openaiKeyDirty}
+                      onClick={() => onSaveSecret(['openaiApiKey'])}
+                    >
+                      Save key
+                    </button>
+                  )}
+                </div>
+                {openaiKeyDirty && (settings.openaiApiKey || '').trim() ? (
+                  <p className="muted" style={{ fontSize: 'var(--text-xs)' }}>Click Save key to enable OpenAI cleanup, voice rewrites, and meeting summaries.</p>
+                ) : (
+                  <p className="muted" style={{ fontSize: 'var(--text-xs)' }}>Stored with Windows encryption. Shared with OpenAI Speech in Voice &amp; Models.</p>
+                )}
+              </div>
+
+              <div className="v2-field">
+                <label className="v2-mini-label" htmlFor="openai-writing-model">OpenAI model</label>
+                <select
+                  id="openai-writing-model"
+                  aria-label="OpenAI writing model"
+                  className="select"
+                  value={settings.openaiWritingModel || DEFAULT_OPENAI_WRITING_MODEL}
+                  onChange={(event) => onChange({ openaiWritingModel: event.target.value as OpenAiWritingModel }, true)}
+                >
+                  {OPENAI_WRITING_MODELS.map((model) => (
+                    <option key={model.id} value={model.id}>{model.label}</option>
+                  ))}
+                </select>
+              </div>
+            </>
           )}
 
           {writer === 'local' && (
@@ -161,7 +250,7 @@ export function WritingSettings({
               onChange={(val) => onChange({ formattingProvider: val }, true)}
               options={[
                 { value: 'basic', label: 'Basic' },
-                { value: 'ai', label: 'Gemini AI', disabled: writer !== 'gemini' || !ready },
+                { value: 'ai', label: writer === 'openai' ? 'OpenAI AI' : 'Gemini AI', disabled: !cloudCleanupReady },
               ]}
             />
           }
@@ -185,13 +274,18 @@ export function WritingSettings({
             title="Hindi output script"
             description="Choose whether Hindi words paste in original script or Roman letters."
             control={
-              <SegmentedControl<'off' | 'gemini'>
+              <SegmentedControl<'off' | 'roman'>
                 ariaLabel="How Hindi words are written"
-                value={settings.romanizationProvider === 'gemini' ? 'gemini' : 'off'}
-                onChange={(val) => onChange({ romanizationProvider: val }, true)}
+                value={settings.romanizationProvider === 'off' ? 'off' : 'roman'}
+                onChange={(val) =>
+                  onChange(
+                    { romanizationProvider: val === 'off' ? 'off' : writer === 'openai' ? 'openai' : 'gemini' },
+                    true
+                  )
+                }
                 options={[
                   { value: 'off', label: 'Original script' },
-                  { value: 'gemini', label: 'English letters' },
+                  { value: 'roman', label: 'English letters' },
                 ]}
               />
             }
@@ -203,7 +297,7 @@ export function WritingSettings({
       <section className="v2-group" aria-labelledby="tone-heading">
         <div className="v2-group-header">
           <h2 id="tone-heading" className="v2-group-title">Writing tone</h2>
-          {!gemini && <span className="muted" style={{ fontSize: 'var(--text-xs)' }}>Connect Gemini above for full wording rewrites</span>}
+          {!aiCleanupActive && <span className="muted" style={{ fontSize: 'var(--text-xs)' }}>Connect Gemini or OpenAI above for full wording rewrites</span>}
         </div>
         <div className="tone-grid" role="group" aria-label="Writing tone">
           {tones.map((tone) => {
@@ -238,7 +332,7 @@ export function WritingSettings({
               id="gemini-structured-formatting"
               ariaLabel="Automatically organize lists and steps"
               checked={settings.geminiStructuredFormatting !== false}
-              disabled={!gemini}
+              disabled={!aiCleanupActive}
               onChange={(checked) => onChange({ geminiStructuredFormatting: checked }, true)}
             />
           }

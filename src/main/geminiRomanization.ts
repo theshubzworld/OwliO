@@ -31,13 +31,13 @@ export function validateRomanization(input: string, output: string): void {
   if (output.slice(outputCursor) !== input.slice(inputCursor)) invalid();
 }
 
-export async function romanizeWithGemini(input: string, key: string, signal?: AbortSignal): Promise<string> {
+export async function romanizeWithGemini(input: string, key: string, signal?: AbortSignal, model?: string): Promise<string> {
   signal?.throwIfAborted();
   // No API call, key or whitespace normalization when conversion is unnecessary.
   if (!hasHindiText(input)) return input;
   if (input.length > 12000) throw new Error('This transcript is too long for a single Roman Hinglish conversion');
   const converted = await generateText(ROMANIZATION_PROMPT, JSON.stringify({text: input}), key,
-    Math.min(8192, Math.max(512, input.length * 2 + 256)), {temperature: 0, timeoutMs: 10000, signal});
+    Math.min(8192, Math.max(512, input.length * 2 + 256)), {temperature: 0, timeoutMs: 10000, signal, model});
   const result = (input.match(/^\s*/)?.[0] || '') + converted.trim() + (input.match(/\s*$/)?.[0] || '');
   validateRomanization(input, result);
   return result;

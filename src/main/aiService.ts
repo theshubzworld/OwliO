@@ -1,6 +1,7 @@
 import { store } from './store';
 import { formatWithGemini, generateText } from './geminiFormatting';
 import { hasHindiText, romanizeWithGemini } from './geminiRomanization';
+import { formatWithOpenAi, generateOpenAiText, romanizeWithOpenAi, transcribeOpenAi } from './openaiService';
 import { adaptPunctuation, learnedSpellings, matchingPreferences, preferredVocabulary, writingCategory } from './writingMemory';
 import { usesHindiConversion, usesLatinScript } from '../shared/speechLanguages';
 import { writingProvider } from '../shared/writingConfig';
@@ -51,7 +52,8 @@ export async function summarizeMeeting(transcript: string, signal?: AbortSignal)
   const input = `${prompt}\nTranscript JSON:\n${JSON.stringify({transcript})}`;
   let answer = '';
   try {
-    if (writingProvider(settings) === 'gemini') answer = await generateText(prompt, JSON.stringify({transcript}), settings.geminiApiKey, 4096, {signal, timeoutMs: 30000});
+    if (writingProvider(settings) === 'gemini') answer = await generateText(prompt, JSON.stringify({transcript}), settings.geminiApiKey, 4096, {signal, timeoutMs: 30000, model: settings.geminiModel});
+    else if (writingProvider(settings) === 'openai') answer = await generateOpenAiText(prompt, JSON.stringify({transcript}), settings.openaiApiKey, settings.openaiWritingModel, 4096, {signal, timeoutMs: 30000, jsonObject: true});
     else if (writingProvider(settings) === 'local') answer = await runOllamaPrompt(input, settings.localLlmUrl, settings.localLlmModel, signal);
   } catch (error) {
     signal?.throwIfAborted();
@@ -75,6 +77,7 @@ export async function transcribeAudio(wavBuffer: Buffer, context: WindowContext,
   if (!wavBuffer || wavBuffer.length < 100) return '';
   if (settings.provider === 'local') return transcribeLocal(wavBuffer, settings.localSttUrl, lang, settings.localSttModel, signal);
   if (settings.provider === 'groq' && settings.groqApiKey) return transcribeGroq(wavBuffer, settings.groqApiKey, lang, settings.groqSttModel, signal);
+  if (settings.provider === 'openai' && settings.openaiApiKey) return transcribeOpenAi(wavBuffer, settings.openaiApiKey, lang, settings.openaiSttModel, signal);
   throw new Error('The selected speech provider needs an API key.');
 }
 
@@ -131,9 +134,13 @@ export async function processAudioDictation(
     }
   } else {
     let cleanupText = rawText;
-    if (settings.romanizationProvider === 'gemini' && usesHindiConversion(settings.dictationLanguage) && options.romanize !== false && hasHindiText(rawText)) {
+    if ((settings.romanizationProvider === 'gemini' || settings.romanizationProvider === 'openai') && usesHindiConversion(settings.dictationLanguage) && options.romanize !== false && hasHindiText(rawText)) {
       try {
-        cleanupText = await measure('romanization',()=>romanizeWithGemini(rawText, settings.geminiApiKey, options.signal));
+        cleanupText = await measure('romanization', () =>
+          settings.romanizationProvider === 'openai'
+            ? romanizeWithOpenAi(rawText, settings.openaiApiKey, settings.openaiWritingModel, options.signal)
+            : romanizeWithGemini(rawText, settings.geminiApiKey, options.signal, settings.geminiModel)
+        );
         romanizedText = cleanupText;
       } catch (error) {
         options.signal?.throwIfAborted();
@@ -148,7 +155,7 @@ export async function processAudioDictation(
       try {
         formattedText = await measure('cleanup',()=>formatWithGemini(cleanupText, {
           // Technical applies to code apps only; elsewhere Gemini uses the natural tone.
-          key: settings.geminiApiKey, style: settings.writingStyle === 'code' && writingCategory(context) !== 'code' ? 'auto' : settings.writingStyle,
+          key: settings.geminiApiKey, model: settings.geminiModel, style: settings.writingStyle === 'code' && writingCategory(context) !== 'code' ? 'auto' : settings.writingStyle,
           structured: settings.geminiStructuredFormatting,
           signal: options.signal,
           vocabulary, preferences, category: writingCategory(context),
@@ -158,6 +165,22 @@ export async function processAudioDictation(
         options.signal?.throwIfAborted();
         formattedText = localFormat(cleanupText, context);
         warning = `Gemini cleanup: ${(error as Error).message}. Basic punctuation was used; your words were preserved.`;
+      }
+    } else if (writingProvider(settings) === 'openai') {
+      try {
+        formattedText = await measure('cleanup', () => formatWithOpenAi(cleanupText, {
+          key: settings.openaiApiKey,
+          model: settings.openaiWritingModel,
+          style: settings.writingStyle === 'code' && writingCategory(context) !== 'code' ? 'auto' : settings.writingStyle,
+          structured: settings.geminiStructuredFormatting,
+          signal: options.signal,
+          vocabulary, preferences, category: writingCategory(context),
+          romanized: usesLatinScript(cleanupText),
+        }));
+      } catch (error) {
+        options.signal?.throwIfAborted();
+        formattedText = localFormat(cleanupText, context);
+        warning = `OpenAI cleanup: ${(error as Error).message}. Basic punctuation was used; your words were preserved.`;
       }
     } else {
       formattedText = localFormat(cleanupText, context);
@@ -170,7 +193,7 @@ export async function processAudioDictation(
 
   if (!isInstruct) {
     // Custom AI rules can deliberately keep sentence endings; don't override them with automatic chat trimming.
-    const punctuationSettings = preferences.length && writingProvider(settings) === 'gemini' && !warning && settings.punctuationMode === 'auto' ? {...settings,punctuationMode:'full' as const} : settings;
+    const punctuationSettings = preferences.length && ['gemini', 'openai'].includes(writingProvider(settings)) && !warning && settings.punctuationMode === 'auto' ? {...settings,punctuationMode:'full' as const} : settings;
     formattedText = adaptPunctuation(formattedText,context,punctuationSettings,[...vocabulary,...dictionary.map(item=>({word:item.to}))]);
   }
 
@@ -330,7 +353,8 @@ Task:
 Execute the user's command directly on the existing text.
 Output ONLY the resulting revised text ready to replace the existing text. Do not provide explanations, conversational replies, or markdown blocks.`;
 
-  if (writingProvider(settings) === 'gemini') return generateText(prompt, JSON.stringify({instruction, selectedText:context.selectedText}), settings.geminiApiKey, 4096, {signal, timeoutMs:15000});
+  if (writingProvider(settings) === 'gemini') return generateText(prompt, JSON.stringify({instruction, selectedText:context.selectedText}), settings.geminiApiKey, 4096, {signal, timeoutMs:15000, model: settings.geminiModel});
+  if (writingProvider(settings) === 'openai') return generateOpenAiText(prompt, JSON.stringify({instruction, selectedText:context.selectedText}), settings.openaiApiKey, settings.openaiWritingModel, 4096, {signal, timeoutMs:15000});
   if (writingProvider(settings) === 'local') {
     const result = await runOllamaPrompt(prompt, settings.localLlmUrl, settings.localLlmModel, signal);
     if (/^(?:<think\b|```|(?:sure|certainly)[,!:.]|here(?:'s| is)\b)/iu.test(result)) throw new Error('The rewrite model returned commentary instead of revised text.');

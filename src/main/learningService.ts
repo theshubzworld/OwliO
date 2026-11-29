@@ -2,6 +2,7 @@ import { writingProvider } from '../shared/writingConfig';
 import type { Store } from './store';
 import { correctionCandidates } from './writingMemory';
 import { classifyVocabulary } from './geminiFormatting';
+import { classifyVocabularyWithOpenAi } from './openaiService';
 import { text } from './validation';
 
 export class LearningService {
@@ -20,7 +21,10 @@ export class LearningService {
       const candidates = settings.autoLearnCorrections ? correctionCandidates(item.editedText || item.formattedText, correction) : [];
       let accepted: string[] = [];
       if (candidates.length && writingProvider(settings) === 'gemini' && settings.geminiApiKey) {
-        try { accepted = await classifyVocabulary(candidates,settings.geminiApiKey); }
+        try { accepted = await classifyVocabulary(candidates, settings.geminiApiKey, settings.geminiModel); }
+        catch { /* Keep candidates visible for manual review when classification is unavailable. */ }
+      } else if (candidates.length && writingProvider(settings) === 'openai' && settings.openaiApiKey) {
+        try { accepted = await classifyVocabularyWithOpenAi(candidates, settings.openaiApiKey, settings.openaiWritingModel); }
         catch { /* Keep candidates visible for manual review when classification is unavailable. */ }
       }
       // A user may turn learning off while a classification request is running.
