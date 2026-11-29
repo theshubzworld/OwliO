@@ -153,6 +153,8 @@ export const DashboardApp: React.FC = () => {
     barDesign: 'owl',
     theme: 'system',
     meetingNotesEnabled: false,
+    floatingBarVisibility: 'always',
+    floatingBarPosition: null,
     setupCompleted: true,
     localSttUrl: 'http://localhost:8000/v1',
     localSttModel: 'base',
@@ -305,12 +307,18 @@ export const DashboardApp: React.FC = () => {
     };
     void refreshDictation().catch(console.error);
     const cleanupDictation = (window as any).api.onDictationUpdated(() => { void refreshDictation().catch(console.error); });
+    const cleanupSettings = (window as any).api.onSettingsUpdated?.(() => {
+      void (window as any).api.getSettings().then((s: any) => {
+        if (!disposed && s) { setSettings(s); setSavedSettings(s); }
+      }).catch(() => {});
+    });
     return () => {
       disposed = true;
       startupDisposed = true;
       languageSelection.current++;
       navigator.mediaDevices.removeEventListener('devicechange', devicesChanged);
       cleanupDictation();
+      cleanupSettings?.();
       audioPlayerRef.current?.pause();
       cleanupNavigation();
       void testRecorderRef.current?.dispose();
@@ -2061,6 +2069,16 @@ export const DashboardApp: React.FC = () => {
                   }}
                   theme={settings.theme || 'system'}
                   onThemeChange={chooseTheme}
+                  floatingBarVisibility={settings.floatingBarVisibility || 'always'}
+                  onVisibilityChange={(floatingBarVisibility) => {
+                    setSettings((previous: any) => ({ ...previous, floatingBarVisibility }));
+                    void persistPatch({ floatingBarVisibility });
+                  }}
+                  hasCustomPosition={Boolean(settings.floatingBarPosition)}
+                  onResetPosition={() => {
+                    setSettings((previous: any) => ({ ...previous, floatingBarPosition: null }));
+                    void persistPatch({ floatingBarPosition: null });
+                  }}
                   onShowBar={() => void (window as any).api.showFloatingBar().catch((error: Error) => setSaveError(error.message))}
                 />
               </section>

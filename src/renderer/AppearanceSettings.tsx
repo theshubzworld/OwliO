@@ -37,12 +37,20 @@ export function AppearanceSettings({
   theme,
   onThemeChange,
   onShowBar,
+  floatingBarVisibility = 'always',
+  onVisibilityChange,
+  hasCustomPosition = false,
+  onResetPosition,
 }: {
   design: BarDesign;
   onSaved: (design: BarDesign) => void;
   theme?: 'system' | 'light' | 'dark';
   onThemeChange?: (theme: 'system' | 'light' | 'dark') => void;
   onShowBar?: () => void;
+  floatingBarVisibility?: 'always' | 'while_dictating' | 'hidden';
+  onVisibilityChange?: (visibility: 'always' | 'while_dictating' | 'hidden') => void;
+  hasCustomPosition?: boolean;
+  onResetPosition?: () => void;
 }) {
   const [hoverDesign, setHoverDesign] = useState<BarDesign | null>(null);
   const [stageState, setStageState] = useState<PreviewState>('listening');
@@ -332,6 +340,54 @@ export function AppearanceSettings({
           )}
         </div>
       </section>
+
+      {/* Floating Bar Visibility & Position */}
+      {onVisibilityChange && (
+        <SettingGroup title="Floating bar">
+          <SettingRow
+            title="Visibility"
+            description={
+              floatingBarVisibility === 'hidden'
+                ? 'Hidden from your desktop. Use your keyboard shortcut to dictate invisibly.'
+                : floatingBarVisibility === 'while_dictating'
+                  ? 'Hidden while idle and appears automatically while dictating.'
+                  : 'Always visible on your desktop. Right-click the companion anytime for quick options.'
+            }
+            control={
+              <SegmentedControl<'always' | 'while_dictating' | 'hidden'>
+                ariaLabel="Floating bar visibility"
+                value={floatingBarVisibility}
+                onChange={onVisibilityChange}
+                options={[
+                  { value: 'always', label: 'Always' },
+                  { value: 'while_dictating', label: 'While dictating' },
+                  { value: 'hidden', label: 'Hidden' },
+                ]}
+              />
+            }
+          />
+          <SettingRow
+            title="Screen position"
+            description={
+              hasCustomPosition
+                ? 'Custom position saved. Drag the floating companion anywhere on screen to move it.'
+                : 'Bottom center (default). Drag the floating companion anywhere on screen to move it.'
+            }
+            control={
+              onResetPosition && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  disabled={!hasCustomPosition}
+                  onClick={onResetPosition}
+                >
+                  Reset position
+                </button>
+              )
+            }
+          />
+        </SettingGroup>
+      )}
 
       {/* Theme Selector */}
       {onThemeChange && (

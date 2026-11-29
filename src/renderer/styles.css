@@ -156,11 +156,12 @@ body {
    ========================================================================== */
 
 .pill-container { width: 100vw; height: 100vh; position: relative; background: transparent; }
+.pill-container.dragging, .pill-container.dragging * { cursor: grabbing !important; }
 .pill-rest {
   -webkit-app-region: no-drag;
   position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
   width: 48px; height: 32px; padding: 0; border: 0; border-radius: 14px;
-  background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  background: transparent; cursor: grab; display: flex; align-items: center; justify-content: center;
   animation: pill-rest-in 180ms ease-out both;
 }
 .pill-controls {

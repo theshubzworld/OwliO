@@ -19,8 +19,17 @@ export const PillApp: React.FC = () => {
 
   const [hovered, setHovered] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const [tooltip, setTooltip] = useState('');
   const collapseRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const dragStateRef = useRef<{ active: boolean; moved: boolean; startX: number; startY: number }>({
+    active: false,
+    moved: false,
+    startX: 0,
+    startY: 0,
+  });
+  const suppressClickRef = useRef(false);
 
   const recorderRef = useRef<AudioRecorder | null>(null);
   const timerRef = useRef<any>(null);
@@ -185,8 +194,58 @@ export const PillApp: React.FC = () => {
   }, []);
 
   const handleClick = () => {
+    if (suppressClickRef.current) {
+      suppressClickRef.current = false;
+      return;
+    }
     if (state === 'error') { (window as any).api.openDashboard('dictation'); return; }
     if (state !== 'processing') (window as any).api.toggleDictation();
+  };
+
+  const handleDragPointerDown = (event: React.PointerEvent<HTMLElement>) => {
+    if (event.button !== 0) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('.pill-meeting, .pill-settings, .pill-cancel')) return;
+    const captureEl = containerRef.current || event.currentTarget;
+    const pointerId = event.pointerId;
+    try { captureEl.setPointerCapture?.(pointerId); } catch {}
+    dragStateRef.current = { active: true, moved: false, startX: event.screenX, startY: event.screenY };
+    const onMove = (moveEvent: PointerEvent) => {
+      const ds = dragStateRef.current;
+      if (!ds.active || ds.moved) return;
+      if (Math.hypot(moveEvent.screenX - ds.startX, moveEvent.screenY - ds.startY) < 4) return;
+      ds.moved = true;
+      suppressClickRef.current = true;
+      setDragging(true);
+      setTooltip('');
+      (window as any).api.startPillDrag?.();
+    };
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+      window.removeEventListener('blur', onUp);
+      captureEl.removeEventListener('lostpointercapture', onUp);
+      try { if (captureEl.hasPointerCapture?.(pointerId)) captureEl.releasePointerCapture(pointerId); } catch {}
+      const ds = dragStateRef.current;
+      if (!ds.active) return;
+      ds.active = false;
+      if (ds.moved) {
+        setDragging(false);
+        (window as any).api.endPillDrag?.();
+        setTimeout(() => { suppressClickRef.current = false; }, 120);
+      }
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    window.addEventListener('blur', onUp);
+    captureEl.addEventListener('lostpointercapture', onUp);
+  };
+
+  const handleContextMenu = (event: React.MouseEvent) => {
+    event.preventDefault();
+    (window as any).api.showPillContextMenu?.();
   };
 
   const getBarHeight = (multiplier: number) => {
@@ -202,13 +261,15 @@ export const PillApp: React.FC = () => {
   const statusTip = state === 'error' ? errorMessage : state === 'pasted' ? transcription : state === 'processing' ? 'Transcribing and formatting…' : dictateTip;
 
   return (
-    <div className="pill-container" data-bar-design={barDesign}>
-      {hovered && (tooltip || statusTip) && <div className="pill-tooltip" role="tooltip">{tooltip || statusTip}</div>}
+    <div ref={containerRef} className={`pill-container${dragging ? ' dragging' : ''}`} data-bar-design={barDesign} onContextMenu={handleContextMenu}>
+      {hovered && !dragging && (tooltip || statusTip) && <div className="pill-tooltip" role="tooltip">{tooltip || statusTip}</div>}
       {state === 'idle' && !expanded ? (
         <button className="pill-rest" data-pill-hit aria-label={`Dictate ${shortcutLabel}`}
-          title={`${mode === 'toggle' ? 'Press' : 'Hold'} ${shortcutLabel} or click to dictate`} onClick={handleClick}><BarAvatar design={barDesign} /></button>
+          title={`${mode === 'toggle' ? 'Press' : 'Hold'} ${shortcutLabel} · Click to dictate · Drag to move · Right-click for options`}
+          onPointerDown={handleDragPointerDown}
+          onClick={handleClick}><BarAvatar design={barDesign} /></button>
       ) : (
-        <div className={`pill-controls ${state}${state === 'idle' && !hovered ? ' closing' : ''}`} data-pill-hit onClick={state === 'listening' || state === 'starting' ? handleClick : undefined}>
+        <div className={`pill-controls ${state}${state === 'idle' && !hovered ? ' closing' : ''}`} data-pill-hit onPointerDown={handleDragPointerDown} onClick={state === 'listening' || state === 'starting' ? handleClick : undefined}>
           <button className={`pill-mic ${state}`} data-pill-hit onClick={(event) => { event.stopPropagation(); handleClick(); }}
             disabled={state === 'processing'} aria-label={state === 'error' ? 'View dictation failure' : state === 'listening' || state === 'starting' ? 'Stop dictation' : 'Start dictation'}
             onMouseEnter={() => setTooltip(statusTip)} title={statusTip}>

@@ -51,6 +51,15 @@ contextBridge.exposeInMainWorld('api', {
   showFloatingBar: () => ipcRenderer.invoke('show-floating-bar'),
   setPillLayout: (expanded: boolean, active: boolean) => ipcRenderer.send('pill-layout', { expanded, active }),
   setPillHitArea: (rectangle: { x: number; y: number; width: number; height: number }) => ipcRenderer.send('pill-hit-area', rectangle),
+  startPillDrag: () => ipcRenderer.send('pill-drag-start'),
+  movePillDrag: () => ipcRenderer.send('pill-drag-move'),
+  endPillDrag: () => ipcRenderer.send('pill-drag-end'),
+  showPillContextMenu: () => ipcRenderer.send('pill-context-menu'),
+  onSettingsUpdated: (callback: () => void) => {
+    const handler = () => callback();
+    ipcRenderer.on('settings-updated', handler);
+    return () => ipcRenderer.removeListener('settings-updated', handler);
+  },
   onPillHover: (callback: (hovered: boolean) => void) => {
     const handler = (_event: unknown, hovered: boolean) => callback(hovered);
     ipcRenderer.on('pill-hover', handler);

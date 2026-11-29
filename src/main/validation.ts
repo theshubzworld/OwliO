@@ -48,6 +48,16 @@ function localUrl(value: unknown): string {
   return result.replace(/\/+$/, '');
 }
 
+function floatingBarPosition(value: unknown): { x: number; y: number } | null {
+  if (value === undefined || value === null) return null;
+  const pos = record(value);
+  const x = pos.x;
+  const y = pos.y;
+  if (typeof x !== 'number' || !Number.isFinite(x) || x < -32768 || x > 32768) throw new Error('Invalid floating bar position');
+  if (typeof y !== 'number' || !Number.isFinite(y) || y < -32768 || y > 32768) throw new Error('Invalid floating bar position');
+  return { x: Math.round(x), y: Math.round(y) };
+}
+
 export function validateSettings(value: unknown): AppSettings {
   const s = record(value);
   return {
@@ -85,6 +95,8 @@ export function validateSettings(value: unknown): AppSettings {
     startWithWindows: boolean(s.startWithWindows ?? false),
     theme: choice(s.theme ?? 'system', ['system', 'light', 'dark']),
     meetingNotesEnabled: boolean(s.meetingNotesEnabled ?? false),
+    floatingBarVisibility: choice(s.floatingBarVisibility ?? 'always', ['always', 'while_dictating', 'hidden']),
+    floatingBarPosition: floatingBarPosition(s.floatingBarPosition),
   };
 }
 

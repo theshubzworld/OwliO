@@ -61,6 +61,8 @@ export interface AppSettings {
   startWithWindows: boolean;
   theme: 'system' | 'light' | 'dark';
   meetingNotesEnabled: boolean;
+  floatingBarVisibility: 'always' | 'while_dictating' | 'hidden';
+  floatingBarPosition: { x: number; y: number } | null;
 }
 
 export interface DictionaryItem {
@@ -160,6 +162,8 @@ const DEFAULT_DATA: AppData = {
     startWithWindows: false,
     theme: 'system',
     meetingNotesEnabled: false,
+    floatingBarVisibility: 'always',
+    floatingBarPosition: null,
   },
   dictionary: [
     { id: '1', from: 'whisper', to: 'Whisper' },

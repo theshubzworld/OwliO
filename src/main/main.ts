@@ -40,8 +40,15 @@ const windowIconPath = path.join(__dirname, '../../assets/brand/owlio.ico');
 app.setAppUserModelId('com.owlio.desktop');
 app.setPath('userData', path.join(app.getPath('appData'), 'Owlio'));
 let pillHover = false;
+let pillDragging = false;
+let pillDragOffset = { x: 0, y: 0 };
+let pillDragSize = { width: 64, height: 40 };
+let pillDragAreas: Electron.Rectangle[] = [];
+let pillDragLastPos = { x: Number.NaN, y: Number.NaN };
+let pillDragTimer: ReturnType<typeof setInterval> | undefined;
 let pillHitArea = { x: 8, y: 8, width: 48, height: 32 };
 let pillPointerTimer: ReturnType<typeof setInterval> | undefined;
+let pillRendererActive = false;
 let quitting = false;
 let repairingPill = false;
 let lastPillRepaint = 0;
@@ -83,15 +90,97 @@ let currentContext: WindowContext = {
   surroundingText: '',
 };
 
+function pillBoundsForSize(width: number, height: number) {
+  let pos: { x: number; y: number } | null = null;
+  try { pos = store.getSettings().floatingBarPosition ?? null; } catch { pos = null; }
+  if (pos) {
+    const area = screen.getDisplayNearestPoint(pos).workArea;
+    const x = Math.max(area.x, Math.min(area.x + area.width - width, Math.round(pos.x - width / 2)));
+    const y = Math.max(area.y, Math.min(area.y + area.height - height, Math.round(pos.y - height)));
+    return { x, y, width, height };
+  }
+  const area = screen.getPrimaryDisplay().workArea;
+  return {
+    x: area.x + Math.round((area.width - width) / 2),
+    y: area.y + area.height - height - pillBottomGap,
+    width,
+    height,
+  };
+}
+
+function shouldShowPill(activeOverride?: boolean): boolean {
+  let visibility: 'always' | 'while_dictating' | 'hidden' = 'always';
+  try { visibility = store.getSettings().floatingBarVisibility || 'always'; } catch { visibility = 'always'; }
+  if (visibility === 'hidden') return false;
+  if (visibility === 'while_dictating') {
+    const isActive = activeOverride ?? (activeSession !== null || pillRendererActive || Boolean(latestPillState.state && latestPillState.state !== 'idle'));
+    return isActive;
+  }
+  return true;
+}
+
+function stopPillDragTimer() {
+  if (pillDragTimer) {
+    clearInterval(pillDragTimer);
+    pillDragTimer = undefined;
+  }
+}
+
+function findWorkAreaForPoint(point: Electron.Point, areas: Electron.Rectangle[]): Electron.Rectangle {
+  for (const area of areas) {
+    if (point.x >= area.x && point.x < area.x + area.width && point.y >= area.y && point.y < area.y + area.height) {
+      return area;
+    }
+  }
+  if (!areas.length) return screen.getDisplayNearestPoint(point).workArea;
+  let best = areas[0];
+  let bestDist = Infinity;
+  for (const area of areas) {
+    const dx = point.x < area.x ? area.x - point.x : point.x > area.x + area.width ? point.x - (area.x + area.width) : 0;
+    const dy = point.y < area.y ? area.y - point.y : point.y > area.y + area.height ? point.y - (area.y + area.height) : 0;
+    const dist = dx * dx + dy * dy;
+    if (dist < bestDist) {
+      bestDist = dist;
+      best = area;
+    }
+  }
+  return best;
+}
+
+function stepPillDrag() {
+  if (!pillWindow || pillWindow.isDestroyed() || !pillDragging) {
+    stopPillDragTimer();
+    return;
+  }
+  const cursor = screen.getCursorScreenPoint();
+  const area = findWorkAreaForPoint(cursor, pillDragAreas);
+  const x = Math.round(Math.max(area.x, Math.min(area.x + area.width - pillDragSize.width, cursor.x - pillDragOffset.x)));
+  const y = Math.round(Math.max(area.y, Math.min(area.y + area.height - pillDragSize.height, cursor.y - pillDragOffset.y)));
+  if (x === pillDragLastPos.x && y === pillDragLastPos.y) return;
+  pillDragLastPos = { x, y };
+  pillWindow.setPosition(x, y);
+}
+
+function syncPillVisibility(reposition = false, activeOverride?: boolean) {
+  if (quitting) return;
+  if (!shouldShowPill(activeOverride)) {
+    if (pillWindow && !pillWindow.isDestroyed()) {
+      pillHover = false;
+      pillDragging = false;
+      stopPillDragTimer();
+      pillWindow.setIgnoreMouseEvents(true, { forward: true });
+      pillWindow.hide();
+    }
+    return;
+  }
+  showPillWindow(reposition);
+}
+
 function createPillWindow() {
   clearInterval(pillPointerTimer);
-  const primaryDisplay = screen.getPrimaryDisplay();
-  const area = primaryDisplay.workArea;
-
   const pillWidth = 64;
   const pillHeight = 40;
-  const x = area.x + Math.round((area.width - pillWidth) / 2);
-  const y = area.y + area.height - pillHeight - pillBottomGap;
+  const { x, y } = pillBoundsForSize(pillWidth, pillHeight);
 
   pillWindow = new BrowserWindow({
     width: pillWidth,
@@ -100,6 +189,7 @@ function createPillWindow() {
     minHeight: 1,
     x,
     y,
+    show: shouldShowPill(),
     frame: false,
     transparent: true,
     // Keep the idle companion in the normal window stack so it does not cover
@@ -135,10 +225,10 @@ function createPillWindow() {
   pillWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: false });
   pillWindow.setIgnoreMouseEvents(true, { forward: true });
   const window = pillWindow;
-  window.once('ready-to-show', () => showPillWindow());
+  window.once('ready-to-show', () => syncPillVisibility());
   window.webContents.on('did-finish-load', () => {
     if (quitting || pillWindow !== window) return;
-    showPillWindow();
+    syncPillVisibility();
     window.webContents.send('pill-state-changed', { ...latestPillState, snapshot: true });
   });
   window.webContents.on('render-process-gone', (_event, details) => {
@@ -151,6 +241,8 @@ function createPillWindow() {
   });
   window.on('closed', () => {
     if (pillWindow !== window) return;
+    pillDragging = false;
+    stopPillDragTimer();
     pillWindow = null;
     if (!quitting) {
       if (!repairingPill && activeSession?.phase !== 'submitted') finishSession({ state: 'error', errorMessage: 'The floating bar restarted. Please retry dictation.' });
@@ -162,6 +254,11 @@ function createPillWindow() {
   // against the visible controls, so transparent margins always remain click-through.
   pillPointerTimer = setInterval(() => {
     if (!pillWindow || pillWindow.isDestroyed()) return;
+    if (pillDragging) return;
+    if (!shouldShowPill()) {
+      if (pillWindow.isVisible()) pillWindow.hide();
+      return;
+    }
     if (!pillWindow.isVisible() || pillWindow.isMinimized()) showPillWindow();
     if (Date.now() - lastPillRepaint >= 1000) {
       lastPillRepaint = Date.now();
@@ -184,9 +281,8 @@ function showPillWindow(reposition = false) {
   if (quitting) return;
   if (!pillWindow || pillWindow.isDestroyed()) { createPillWindow(); return; }
   if (reposition) {
-    const area = screen.getPrimaryDisplay().workArea;
     const { width, height } = pillWindow.getBounds();
-    pillWindow.setBounds({ x: area.x + Math.round((area.width - width) / 2), y: area.y + area.height - height - pillBottomGap, width, height });
+    pillWindow.setBounds(pillBoundsForSize(width, height));
   }
   if (pillWindow.isMinimized()) pillWindow.restore();
   const dictationInProgress = activeSession !== null;
@@ -196,11 +292,21 @@ function showPillWindow(reposition = false) {
   pillWindow.webContents.invalidate();
 }
 
-function repairPillWindow() {
+function repairPillWindow(forceShow = false) {
   if (quitting) return;
-  if (activeSession) { showPillWindow(true); return; }
+  if (forceShow) {
+    try {
+      if (store.getSettings().floatingBarVisibility === 'hidden') {
+        store.updateSettings({ floatingBarVisibility: 'always' });
+        dashboardWindow?.webContents.send('dictation-updated');
+        dashboardWindow?.webContents.send('settings-updated');
+        refreshTrayMenu();
+      }
+    } catch {}
+  }
+  if (activeSession) { syncPillVisibility(true); return; }
   const settings = store.getSettings();
-  latestPillState = { state: 'idle', hotkey: settings.hotkey, mode: settings.mode, microphoneDeviceId: settings.microphoneDeviceId, revision: ++pillRevision };
+  latestPillState = { state: 'idle', hotkey: settings.hotkey, mode: settings.mode, microphoneDeviceId: settings.microphoneDeviceId, barDesign: settings.barDesign, meetingNotesEnabled: settings.meetingNotesEnabled, revision: ++pillRevision };
   repairingPill = true;
   try {
     if (pillWindow && !pillWindow.isDestroyed()) pillWindow.destroy();
@@ -208,7 +314,7 @@ function repairPillWindow() {
   } finally { repairingPill = false; }
 }
 
-function createDashboardWindow(tab?: 'settings' | 'notetaker' | 'dictation' | 'account', minimized = false) {
+function createDashboardWindow(tab?: 'settings' | 'notetaker' | 'dictation' | 'account' | 'appearance', minimized = false) {
   if (dashboardWindow && !dashboardWindow.isDestroyed()) {
     dashboardWindow.show();
     dashboardWindow.focus();
@@ -254,10 +360,15 @@ function createDashboardWindow(tab?: 'settings' | 'notetaker' | 'dictation' | 'a
   });
 }
 
-function setupTray() {
-  const icon = nativeImage.createFromPath(iconPath).resize({ width: 24, height: 24 });
-  tray = new Tray(icon);
-  tray.setToolTip('Owlio - Voice Dictation Active');
+function refreshTrayMenu() {
+  if (!tray) return;
+  let visibility: 'always' | 'while_dictating' | 'hidden' = 'always';
+  let hasCustomPos = false;
+  try {
+    const s = store.getSettings();
+    visibility = s.floatingBarVisibility || 'always';
+    hasCustomPos = s.floatingBarPosition !== null;
+  } catch {}
 
   const contextMenu = Menu.buildFromTemplate([
     {
@@ -265,9 +376,31 @@ function setupTray() {
       click: () => createDashboardWindow(),
     },
     {
-      label: 'Show floating bar',
-      click: () => repairPillWindow(),
+      label: visibility === 'hidden' ? 'Show floating bar' : 'Hide floating bar',
+      click: () => {
+        const next = visibility === 'hidden' ? 'always' : 'hidden';
+        try {
+          store.updateSettings({ floatingBarVisibility: next });
+          dashboardWindow?.webContents.send('settings-updated');
+          refreshTrayMenu();
+          if (next === 'always') repairPillWindow(true);
+          else syncPillVisibility();
+        } catch {}
+      },
     },
+    ...(hasCustomPos
+      ? [{
+          label: 'Reset floating bar position',
+          click: () => {
+            try {
+              store.updateSettings({ floatingBarPosition: null });
+              dashboardWindow?.webContents.send('settings-updated');
+              refreshTrayMenu();
+              syncPillVisibility(true);
+            } catch {}
+          },
+        }]
+      : []),
     {
       label: 'Start dictation',
       click: () => startDictation(),
@@ -283,6 +416,13 @@ function setupTray() {
   ]);
 
   tray.setContextMenu(contextMenu);
+}
+
+function setupTray() {
+  const icon = nativeImage.createFromPath(iconPath).resize({ width: 24, height: 24 });
+  tray = new Tray(icon);
+  tray.setToolTip('Owlio - Voice Dictation Active');
+  refreshTrayMenu();
   tray.on('click', () => createDashboardWindow());
   tray.on('double-click', () => createDashboardWindow());
 }
@@ -306,7 +446,13 @@ function notifyPill(message: Record<string, unknown>) {
     lastFailure = { timestamp: Date.now(), errorMessage: String(message.errorMessage || 'Dictation failed') };
     dashboardWindow?.webContents.send('dictation-updated');
   }
-  if (message.state && message.state !== 'idle') showPillWindow();
+  if (message.state && message.state !== 'idle') {
+    pillRendererActive = true;
+    syncPillVisibility(false, true);
+  } else if (message.state === 'idle') {
+    pillRendererActive = false;
+    syncPillVisibility(false, false);
+  }
   if (pillWindow && !pillWindow.isDestroyed() && !pillWindow.webContents.isCrashed()) pillWindow.webContents.send('pill-state-changed', { ...message, revision: pillRevision });
 }
 
@@ -408,9 +554,9 @@ app.whenReady().then(() => {
   setupHelperListeners();
   void meetingCaptures.list().catch(error => console.error('Meeting recovery cleanup failed:', error));
   if(store.getSettings().setupCompleted !== false) void speechServer.ensure(store.getSettings()).catch(error => finishSession({ state: 'error', errorMessage: error.message }));
-  screen.on('display-added', () => showPillWindow(true));
-  screen.on('display-removed', () => showPillWindow(true));
-  screen.on('display-metrics-changed', () => showPillWindow(true));
+  screen.on('display-added', () => syncPillVisibility(true));
+  screen.on('display-removed', () => syncPillVisibility(true));
+  screen.on('display-metrics-changed', () => syncPillVisibility(true));
 
   // IPC Handlers
   ipcMain.handle('get-pill-state', () => latestPillState);
@@ -432,7 +578,7 @@ app.whenReady().then(() => {
   ipcMain.handle('reset-local-storage',()=>localSetup.resetStorage());
   ipcMain.handle('copy-local-models',()=>localSetup.copyModels());
   ipcMain.handle('clear-local-download-cache',()=>localSetup.clearCache());
-  ipcMain.handle('show-floating-bar', () => repairPillWindow());
+  ipcMain.handle('show-floating-bar', () => repairPillWindow(true));
   ipcMain.on('audio-recorded', async (_event, payload: any) => {
     const session = activeSession;
     if (!session || payload?.sessionId !== session.id || session.phase !== 'processing') return;
@@ -528,14 +674,15 @@ app.whenReady().then(() => {
   });
 
   ipcMain.on('open-dashboard', (_event, tab) => {
-    createDashboardWindow(tab === 'settings' || tab === 'notetaker' || tab === 'dictation' ? tab : undefined);
+    createDashboardWindow(tab === 'settings' || tab === 'notetaker' || tab === 'dictation' || tab === 'appearance' ? tab : undefined);
   });
 
   ipcMain.on('pill-layout', (event, payload) => {
     if (!pillWindow || event.sender !== pillWindow.webContents) return;
-    const area = screen.getPrimaryDisplay().workArea;
     const expanded = payload?.expanded === true;
     const active = payload?.active === true;
+    pillRendererActive = active;
+    if (pillDragging) return;
     const width = expanded ? 260 : active ? 156 : 64;
     const height = expanded ? 96 : 40;
     const bounds = pillWindow.getBounds();
@@ -543,10 +690,98 @@ app.whenReady().then(() => {
       pillHitArea = expanded || active
         ? { x: Math.max(0, width / 2 - 68), y: height - 32, width: Math.min(width, 136), height: 32 }
         : { x: 8, y: height - 32, width: 48, height: 32 };
-      pillWindow.setBounds({
-        x: area.x + Math.round((area.width - width) / 2), y: area.y + area.height - height - pillBottomGap, width, height,
-      });
+      pillWindow.setBounds(pillBoundsForSize(width, height));
     }
+    syncPillVisibility(false, active);
+  });
+  ipcMain.on('pill-drag-start', (event) => {
+    if (!pillWindow || pillWindow.isDestroyed() || event.sender !== pillWindow.webContents) return;
+    const cursor = screen.getCursorScreenPoint();
+    const bounds = pillWindow.getBounds();
+    pillDragging = true;
+    pillDragOffset = { x: cursor.x - bounds.x, y: cursor.y - bounds.y };
+    pillDragSize = { width: bounds.width, height: bounds.height };
+    pillDragAreas = screen.getAllDisplays().map(d => d.workArea);
+    pillDragLastPos = { x: bounds.x, y: bounds.y };
+    pillWindow.setIgnoreMouseEvents(false);
+    pillWindow.setAlwaysOnTop(true, 'floating');
+    stopPillDragTimer();
+    pillDragTimer = setInterval(stepPillDrag, 8);
+    pillDragTimer.unref();
+    stepPillDrag();
+  });
+  ipcMain.on('pill-drag-move', (event) => {
+    if (!pillWindow || pillWindow.isDestroyed() || !pillDragging || event.sender !== pillWindow.webContents) return;
+    stepPillDrag();
+  });
+  ipcMain.on('pill-drag-end', (event) => {
+    if (!pillWindow || pillWindow.isDestroyed() || !pillDragging || event.sender !== pillWindow.webContents) return;
+    stepPillDrag();
+    stopPillDragTimer();
+    pillDragging = false;
+    pillWindow.setAlwaysOnTop(activeSession !== null, 'floating');
+    const [x, y] = pillWindow.getPosition();
+    const anchor = { x: Math.round(x + pillDragSize.width / 2), y: y + pillDragSize.height };
+    try {
+      store.updateSettings({ floatingBarPosition: anchor });
+      dashboardWindow?.webContents.send('settings-updated');
+      refreshTrayMenu();
+    } catch {}
+  });
+  ipcMain.on('pill-context-menu', (event) => {
+    if (!pillWindow || pillWindow.isDestroyed() || event.sender !== pillWindow.webContents) return;
+    let s = store.getSettings();
+    const menu = Menu.buildFromTemplate([
+      {
+        label: 'Always visible',
+        type: 'radio',
+        checked: s.floatingBarVisibility === 'always',
+        click: () => {
+          store.updateSettings({ floatingBarVisibility: 'always' });
+          dashboardWindow?.webContents.send('settings-updated');
+          refreshTrayMenu();
+          syncPillVisibility();
+        },
+      },
+      {
+        label: 'Only while dictating',
+        type: 'radio',
+        checked: s.floatingBarVisibility === 'while_dictating',
+        click: () => {
+          store.updateSettings({ floatingBarVisibility: 'while_dictating' });
+          dashboardWindow?.webContents.send('settings-updated');
+          refreshTrayMenu();
+          syncPillVisibility();
+        },
+      },
+      {
+        label: 'Hide floating bar',
+        type: 'radio',
+        checked: s.floatingBarVisibility === 'hidden',
+        click: () => {
+          store.updateSettings({ floatingBarVisibility: 'hidden' });
+          dashboardWindow?.webContents.send('settings-updated');
+          refreshTrayMenu();
+          syncPillVisibility();
+        },
+      },
+      { type: 'separator' },
+      {
+        label: 'Reset position to bottom center',
+        enabled: s.floatingBarPosition !== null,
+        click: () => {
+          store.updateSettings({ floatingBarPosition: null });
+          dashboardWindow?.webContents.send('settings-updated');
+          refreshTrayMenu();
+          syncPillVisibility(true);
+        },
+      },
+      {
+        label: 'Appearance settings…',
+        click: () => createDashboardWindow('appearance'),
+      },
+    ]);
+    menu.popup({ window: pillWindow });
   });
   ipcMain.on('pill-hit-area', (event, rectangle) => {
     if (!pillWindow || event.sender !== pillWindow.webContents || !rectangle) return;
@@ -756,6 +991,10 @@ app.whenReady().then(() => {
     });
     // The dashboard follows prefers-color-scheme, which nativeTheme drives (also the Windows title bar).
     nativeTheme.themeSource = updated.theme;
+    if (newSettings.floatingBarVisibility !== undefined || newSettings.floatingBarPosition !== undefined) {
+      refreshTrayMenu();
+      syncPillVisibility(newSettings.floatingBarPosition !== undefined);
+    }
     if (updated.autoLearnCorrections === false) { learningTargets.clear(); helperBridge.cancelLearning(); }
     return startupError ? { ...updated, startupError } : updated;
   });
