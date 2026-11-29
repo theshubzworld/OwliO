@@ -7,6 +7,10 @@ export interface PillStateMessage {
   hotkey?: string;
   mode?: 'push_to_talk' | 'toggle';
   microphoneDeviceId?: string;
+  micNoiseSuppression?: boolean;
+  micAutoGainControl?: boolean;
+  micEchoCancellation?: boolean;
+  meetingNotesEnabled?: boolean;
   targetApp?: string;
   transcription?: string;
   errorMessage?: string;

@@ -23,7 +23,7 @@ export function LocalSpeechSettings({settings,currentModel,onChange,onConnected,
   };
   const setup=<LocalSetupPanel hideProgress={status.runtimeConfigured} initialModel={settings.localSttModel} initialLanguage={settings.dictationLanguage} currentModel={currentModel} onConnected={onConnected} onManageModels={status.runtimeConfigured?manage:undefined} onOpenWizard={onOpenWizard}/>;
   return status.runtimeConfigured?<>
-    <LocalModels section="speech" settings={settings} onSettingsChange={onChange}/>
+    <LocalModels section="speech" settings={settings} onSettingsChange={onChange} onModelReset={onConnected}/>
     <details className="settings-disclosure settings-advanced"><summary>Advanced local speech<span>Repair, storage and diagnostics</span></summary>{setup}</details>
   </>:setup;
 }

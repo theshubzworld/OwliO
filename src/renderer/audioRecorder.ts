@@ -17,6 +17,7 @@ export interface AudioRecorderOptions {
   echoCancellation?: boolean;
   noiseSuppression?: boolean;
   autoGainControl?: boolean;
+  allowSilence?: boolean;
 }
 
 export interface AudioMetrics {
@@ -26,7 +27,7 @@ export interface AudioMetrics {
   db: number;
 }
 
-type Capture = { id: number; stream: MediaStream; source: MediaStreamAudioSourceNode; analyser: AnalyserNode; buffers: Float32Array[]; totalSamples: number; pendingSamples: number; limitNotified: boolean; requestedAt: number; timing: RecordingStartupTiming; ready: boolean };
+type Capture = { id: number; stream: MediaStream; source: MediaStreamAudioSourceNode; analyser: AnalyserNode; buffers: Float32Array[]; totalSamples: number; pendingSamples: number; limitNotified: boolean; requestedAt: number; timing: RecordingStartupTiming; ready: boolean; allowSilence: boolean };
 
 export class AudioRecorder {
   private audioContext: AudioContext | null = null;
@@ -125,6 +126,7 @@ export class AudioRecorder {
     const echoCancellation = typeof options === 'object' && options?.echoCancellation !== undefined ? options.echoCancellation : true;
     const noiseSuppression = typeof options === 'object' && options?.noiseSuppression !== undefined ? options.noiseSuppression : true;
     const autoGainControl = typeof options === 'object' && options?.autoGainControl !== undefined ? options.autoGainControl : true;
+    const allowSilence = typeof options === 'object' && options?.allowSilence === true;
 
     let stream: MediaStream | null = null;
     let source: MediaStreamAudioSourceNode | null = null;
@@ -171,7 +173,7 @@ export class AudioRecorder {
       analyser.smoothingTimeConstant = 0.3;
       source.connect(analyser);
       analyser.connect(this.recorderNode!);
-      this.capture = { id: operation, stream: acquired, source, analyser, buffers: [], totalSamples: 0, pendingSamples: 0, limitNotified: false, requestedAt, timing, ready: false };
+      this.capture = { id: operation, stream: acquired, source, analyser, buffers: [], totalSamples: 0, pendingSamples: 0, limitNotified: false, requestedAt, timing, ready: false, allowSilence };
       track.addEventListener('ended', () => { if (operation === this.operation && this.capture?.ready) this.onInputEnded?.(); });
       await this.command('start', operation);
       if (operation !== this.operation) throw new DOMException('Recording was cancelled', 'AbortError');
@@ -257,7 +259,7 @@ export class AudioRecorder {
         // Keep receiving this session's chunks until the worklet flushes its tail.
         await this.command('stop', capture.id);
         const durationSeconds = capture.totalSamples / 16000;
-        const buffer = durationSeconds < 0.25 ? new ArrayBuffer(0) : this.exportWAV(16000, capture.buffers, this.chunkSeconds > 0);
+        const buffer = durationSeconds < 0.25 ? new ArrayBuffer(0) : this.exportWAV(16000, capture.buffers, this.chunkSeconds > 0 || capture.allowSilence);
         return { buffer, durationSeconds, isTooShort: this.chunkSeconds ? durationSeconds < 0.25 : buffer.byteLength === 0 };
       } finally {
         if (this.capture === capture) this.capture = null;

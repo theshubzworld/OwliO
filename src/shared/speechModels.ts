@@ -2,6 +2,17 @@ const builtins = new Set(['tiny', 'base', 'small', 'medium', 'large-v3', 'turbo'
 const repoPattern = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}\/[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$/;
 const tokenPattern = /^hf_[A-Za-z0-9]+$/;
 
+export const GROQ_SPEECH_MODELS = [
+  { id: 'whisper-large-v3-turbo', label: 'Whisper Large v3 Turbo · Faster' },
+  { id: 'whisper-large-v3', label: 'Whisper Large v3 · Higher accuracy' },
+] as const;
+export type GroqSpeechModel = typeof GROQ_SPEECH_MODELS[number]['id'];
+export const DEFAULT_GROQ_SPEECH_MODEL: GroqSpeechModel = 'whisper-large-v3-turbo';
+
+export function groqSpeechModelLabel(model?: string): string {
+  return model === 'whisper-large-v3' ? 'Whisper Large v3' : 'Whisper Large v3 Turbo';
+}
+
 export function huggingFaceToken(value: unknown): string | undefined {
   if (value === undefined || value === null) return undefined;
   if (typeof value !== 'string' || value.length > 512) throw new Error('Enter a Hugging Face read token beginning with hf_.');

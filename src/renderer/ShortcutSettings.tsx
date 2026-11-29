@@ -25,6 +25,8 @@ export function ShortcutSettings({ shortcut, mode, onShortcutChange, onModeChang
         case 'shortcut_captured':
           onChangeRef.current(message.shortcut);
           setActivity(null);
+          setFeedback('');
+          setError('');
           break;
         case 'shortcut_test_progress': setFeedback(message.message); break;
         case 'shortcut_tested':

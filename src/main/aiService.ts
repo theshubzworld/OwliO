@@ -74,7 +74,7 @@ export async function transcribeAudio(wavBuffer: Buffer, context: WindowContext,
   const settings = store.getSettings(), lang = settings.dictationLanguage || 'en';
   if (!wavBuffer || wavBuffer.length < 100) return '';
   if (settings.provider === 'local') return transcribeLocal(wavBuffer, settings.localSttUrl, lang, settings.localSttModel, signal);
-  if (settings.provider === 'groq' && settings.groqApiKey) return transcribeGroq(wavBuffer, settings.groqApiKey, lang, signal);
+  if (settings.provider === 'groq' && settings.groqApiKey) return transcribeGroq(wavBuffer, settings.groqApiKey, lang, settings.groqSttModel, signal);
   throw new Error('The selected speech provider needs an API key.');
 }
 
@@ -258,11 +258,11 @@ export function parseTranscriptionResponse(body: string): string {
   throw new Error('Transcription server returned an unsupported response');
 }
 
-async function transcribeGroq(wavBuffer: Buffer, apiKey: string, language?: string, signal?: AbortSignal): Promise<string> {
+async function transcribeGroq(wavBuffer: Buffer, apiKey: string, language?: string, model?: string, signal?: AbortSignal): Promise<string> {
   const formData = new FormData();
   const blob = new Blob([new Uint8Array(wavBuffer)], { type: 'audio/wav' });
   formData.append('file', blob, 'dictation.wav');
-  formData.append('model', 'whisper-large-v3-turbo');
+  formData.append('model', model === 'whisper-large-v3' ? 'whisper-large-v3' : 'whisper-large-v3-turbo');
   formData.append('response_format', 'text');
 
   const lang = (language || 'hinglish').toLowerCase();

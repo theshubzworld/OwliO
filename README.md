@@ -121,7 +121,7 @@ Pre-built Windows 64-bit installers are published on the official [GitHub Releas
 
 | File | Platform | Architecture | SHA-256 Checksum |
 | :--- | :--- | :--- | :--- |
-| **[Owlio-Setup-1.0.28.exe](https://github.com/theshubzworld/OwliO/releases/download/v1.0.28/Owlio-Setup-1.0.28.exe)** | Windows 10 / 11 | x64 | `24916716B83B000F3A9CFB0EC6A79F795DA5F107D57F328EFC7BCAD0F9764F83` |
+| **[Owlio-Setup-1.0.29.exe](https://github.com/theshubzworld/OwliO/releases/download/v1.0.29/Owlio-Setup-1.0.29.exe)** | Windows 10 / 11 | x64 | `0AAC499FF9790A02F1C44F670195BDF355E5E9829D9CA61ABC6710A55B51478B` |
 
 > **Note on Windows SmartScreen**: The installer is currently unsigned. If Windows SmartScreen displays a warning, click *More info* → *Run anyway*. You can verify the published SHA-256 hash above against your download.
 

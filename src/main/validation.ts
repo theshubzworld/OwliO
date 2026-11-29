@@ -1,6 +1,6 @@
 import type { AppSettings, DictionaryItem, HistoryItem, LearnedWord, MeetingNote, SnippetItem, WritingPreference } from './store';
 import { normalizeShortcut } from '../shared/shortcuts';
-import { speechModelId } from '../shared/speechModels';
+import { DEFAULT_GROQ_SPEECH_MODEL, GROQ_SPEECH_MODELS, speechModelId } from '../shared/speechModels';
 import { SPEECH_LANGUAGE_CODES } from '../shared/speechLanguages';
 import { BAR_DESIGNS } from '../shared/barDesigns';
 
@@ -43,6 +43,7 @@ export function validateSettings(value: unknown): AppSettings {
   return {
     provider: choice(s.provider, ['local', 'groq']),
     groqApiKey: text(s.groqApiKey, 4096),
+    groqSttModel: choice(s.groqSttModel ?? DEFAULT_GROQ_SPEECH_MODEL, GROQ_SPEECH_MODELS.map(model => model.id)),
     formattingProvider: s.formattingProvider === 'gemini' || s.formattingProvider === 'auto' ? 'ai' : choice(s.formattingProvider ?? 'basic', ['basic', 'ai']),
     writingProvider: choice(s.writingProvider ?? (s.formattingProvider === 'gemini' ? 'gemini' : 'off'), ['off','gemini','local']),
     geminiApiKey: text(s.geminiApiKey ?? '', 4096).trim(),
@@ -62,6 +63,9 @@ export function validateSettings(value: unknown): AppSettings {
     instructModeEnabled: boolean(s.instructModeEnabled),
     minAudioDurationMs: number(s.minAudioDurationMs, 100, 5000),
     microphoneDeviceId: text(s.microphoneDeviceId, 1024),
+    micNoiseSuppression: boolean(s.micNoiseSuppression ?? true),
+    micAutoGainControl: boolean(s.micAutoGainControl ?? true),
+    micEchoCancellation: boolean(s.micEchoCancellation ?? true),
     dictationLanguage: choice(s.dictationLanguage, SPEECH_LANGUAGE_CODES),
     retainAudio: boolean(s.retainAudio),
     startWithWindows: boolean(s.startWithWindows ?? false),

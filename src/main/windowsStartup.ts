@@ -2,6 +2,7 @@ import path from 'path';
 import type { App, LoginItemSettings } from 'electron';
 
 const ENTRY_NAME = 'com.owlio.desktop';
+const LEGACY_ENTRY_NAME = 'com.reverseflow.desktop';
 // Electron's Windows launch-item parser drops leading dash-prefixed arguments
 // unless they follow the conventional `--` argument separator.
 const STARTUP_ARGS = ['--', '--startup'];
@@ -15,12 +16,18 @@ export class WindowsStartup {
   private supported(): boolean {
     return this.platform === 'win32' && this.host.isPackaged && path.basename(this.host.getPath('exe')).toLowerCase() === 'owlio.exe';
   }
+  private queryPath(): string {
+    const exe = this.host.getPath('exe');
+    // Electron's Windows getLoginItemSettings parses `path` as a command line,
+    // splitting unquoted spaces (e.g. "C:\Program Files\Owlio\Owlio.exe" -> "C:\Program").
+    return /\s/.test(exe) && !/^".*"$/.test(exe) ? `"${exe}"` : exe;
+  }
   private read(): LoginItemSettings {
-    return this.host.getLoginItemSettings({ path: this.host.getPath('exe'), args: STARTUP_ARGS });
+    return this.host.getLoginItemSettings({ path: this.queryPath(), args: STARTUP_ARGS });
   }
   private ownEntry(state: LoginItemSettings) {
     const executable = path.resolve(this.host.getPath('exe')).toLowerCase();
-    return state.launchItems.find(item => item.name === ENTRY_NAME && item.scope === 'user' && path.resolve(item.path).toLowerCase() === executable);
+    return state.launchItems.find(item => item.name === ENTRY_NAME && item.scope === 'user' && path.resolve(item.path.replace(/^"|"$/g, '')).toLowerCase() === executable);
   }
   private write(registered: boolean, enabled = registered): void {
     this.host.setLoginItemSettings({ name: ENTRY_NAME, path: this.host.getPath('exe'), args: STARTUP_ARGS, openAtLogin: registered, enabled });
@@ -52,6 +59,9 @@ export class WindowsStartup {
       const actual = this.read();
       const actualEntry = this.ownEntry(actual);
       if (enabled ? !actualEntry?.enabled : actualEntry?.enabled) throw Error('Windows did not apply the startup change. Check Settings → Apps → Startup, then try again.');
+      if (previous.launchItems.some(item => item.name === LEGACY_ENTRY_NAME && item.scope === 'user')) {
+        try { this.host.setLoginItemSettings({ name: LEGACY_ENTRY_NAME, path: this.host.getPath('exe'), args: ['--startup'], openAtLogin: false, enabled: false }); } catch { /* ignore legacy cleanup failure */ }
+      }
       return commit();
     } catch (error) {
       try { this.write(Boolean(previousEntry), previousEntry?.enabled ?? false); }

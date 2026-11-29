@@ -27,10 +27,7 @@ export const PillApp: React.FC = () => {
   const timeoutRef = useRef<any>(null);
   const sessionRef = useRef<number | null>(null);
   const [mode, setMode] = useState('push_to_talk');
-
-  useEffect(() => {
-    (window as any).api.setPillLayout(expanded, state !== 'idle');
-  }, [expanded, state]);
+  const [meetingNotesEnabled, setMeetingNotesEnabled] = useState(false);
 
   useEffect(() => {
     const cleanup = (window as any).api.onPillHover((hit: boolean) => {
@@ -49,6 +46,7 @@ export const PillApp: React.FC = () => {
   }, []);
 
   useLayoutEffect(() => {
+    (window as any).api.setPillLayout(expanded, state !== 'idle');
     const update = () => {
       const element = document.querySelector('.pill-rest, .pill-controls');
       if (!element) return;
@@ -56,9 +54,10 @@ export const PillApp: React.FC = () => {
       (window as any).api.setPillHitArea({ x, y, width, height });
     };
     update();
+    const frame = requestAnimationFrame(update);
     window.addEventListener('resize', update);
-    return () => window.removeEventListener('resize', update);
-  }, [expanded, state]);
+    return () => { cancelAnimationFrame(frame); window.removeEventListener('resize', update); };
+  }, [expanded, state, meetingNotesEnabled]);
 
   useEffect(() => {
     const api = (window as any).api;
@@ -66,8 +65,12 @@ export const PillApp: React.FC = () => {
     let requestedState = 'idle';
     let recordingSessionId: number | null = null;
     let microphoneDeviceId = '';
+    let micNoiseSuppression = true;
+    let micAutoGainControl = true;
+    let micEchoCancellation = true;
     let microphoneRevision = 0;
     let appearanceRevision = 0;
+    let meetingNotesRevision = 0;
     const recorder = new AudioRecorder();
     recorderRef.current = recorder;
     void recorder.prepare().catch(() => {}); // Start retries if background preparation fails.
@@ -75,7 +78,13 @@ export const PillApp: React.FC = () => {
       if (!disposed) {
         setHotkey(settings.hotkey); setMode(settings.mode);
         if (!appearanceRevision) setBarDesign(normalizeBarDesign(settings.barDesign));
-        if (!microphoneRevision) microphoneDeviceId = settings.microphoneDeviceId || '';
+        if (!meetingNotesRevision) setMeetingNotesEnabled(Boolean(settings.meetingNotesEnabled));
+        if (!microphoneRevision) {
+          microphoneDeviceId = settings.microphoneDeviceId || '';
+          micNoiseSuppression = settings.micNoiseSuppression !== false;
+          micAutoGainControl = settings.micAutoGainControl !== false;
+          micEchoCancellation = settings.micEchoCancellation !== false;
+        }
       }
     }).catch(() => {});
     let revision = -1;
@@ -86,7 +95,11 @@ export const PillApp: React.FC = () => {
       if (msg.hotkey) setHotkey(msg.hotkey);
       if (msg.mode) setMode(msg.mode);
       if (typeof msg.barDesign === 'string') { setBarDesign(normalizeBarDesign(msg.barDesign)); appearanceRevision++; }
+      if (typeof msg.meetingNotesEnabled === 'boolean') { setMeetingNotesEnabled(msg.meetingNotesEnabled); meetingNotesRevision++; }
       if (typeof msg.microphoneDeviceId === 'string') { microphoneDeviceId = msg.microphoneDeviceId; microphoneRevision++; }
+      if (typeof msg.micNoiseSuppression === 'boolean') { micNoiseSuppression = msg.micNoiseSuppression; microphoneRevision++; }
+      if (typeof msg.micAutoGainControl === 'boolean') { micAutoGainControl = msg.micAutoGainControl; microphoneRevision++; }
+      if (typeof msg.micEchoCancellation === 'boolean') { micEchoCancellation = msg.micEchoCancellation; microphoneRevision++; }
       if (!msg.state) return;
       if (!snapshot && msg.state !== 'listening' && msg.sessionId !== undefined && msg.sessionId !== sessionRef.current) return;
       if (snapshot && msg.state === 'processing') sessionRef.current = msg.sessionId;
@@ -119,7 +132,12 @@ export const PillApp: React.FC = () => {
           try {
             await settingsReady;
             if (disposed || sessionRef.current !== sessionId || requestedState !== 'listening') return;
-            await recorder.start(microphoneDeviceId);
+            await recorder.start({
+              deviceId: microphoneDeviceId,
+              noiseSuppression: micNoiseSuppression,
+              autoGainControl: micAutoGainControl,
+              echoCancellation: micEchoCancellation,
+            });
             if (disposed || sessionRef.current !== sessionId || requestedState !== 'listening') return;
             setState('listening');
             timerRef.current = setInterval(() => setDuration((d) => d + 1), 1000);
@@ -205,10 +223,12 @@ export const PillApp: React.FC = () => {
             <span className="pill-status" aria-live="polite">{state === 'starting' ? 'Starting…' : state === 'processing' ? 'Working…' : state === 'pasted' ? isInstruct ? 'Rewritten' : 'Inserted' : /microphone|audio|speech/i.test(errorMessage) ? 'Check mic' : 'Not inserted'}</span>
           ) : (
             <>
-              <button className="pill-meeting" data-pill-hit aria-label="Meeting notes" title="Meeting notes"
-                onMouseEnter={() => setTooltip('Meeting notes')} onClick={() => (window as any).api.openDashboard('notetaker')}>
-                <CircleDot size={18} />
-              </button>
+              {meetingNotesEnabled && (
+                <button className="pill-meeting" data-pill-hit aria-label="Meeting notes" title="Meeting notes"
+                  onMouseEnter={() => setTooltip('Meeting notes')} onClick={() => (window as any).api.openDashboard('notetaker')}>
+                  <CircleDot size={18} />
+                </button>
+              )}
               <button className="pill-settings" data-pill-hit aria-label="Open shortcut settings" title="Shortcut settings"
                 onMouseEnter={() => setTooltip('Shortcuts & settings')} onClick={() => (window as any).api.openDashboard('settings')}>
                 <ChevronUp size={14} />
@@ -216,7 +236,7 @@ export const PillApp: React.FC = () => {
             </>
           )}
           {busy && <span className="sr-only">Dictating into {targetApp || 'selected window'}</span>}
-          {state === 'processing' && <button className="pill-settings" aria-label="Cancel dictation processing" title="Cancel processing" onClick={() => (window as any).api.cancelDictation()}><X size={16}/></button>}
+          {state === 'processing' && <button className="pill-cancel" data-pill-hit aria-label="Cancel dictation processing" title="Cancel processing" onMouseEnter={() => setTooltip('Cancel processing')} onMouseLeave={() => setTooltip('')} onClick={() => (window as any).api.cancelDictation()}><X size={15}/></button>}
         </div>
       )}
     </div>

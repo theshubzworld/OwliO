@@ -281,7 +281,18 @@ function setupTray() {
 
 function notifyPill(message: Record<string, unknown>) {
   latestPillState = message.state
-    ? { hotkey: latestPillState.hotkey, mode: latestPillState.mode, barDesign: latestPillState.barDesign, ...message, revision: ++pillRevision }
+    ? {
+        hotkey: latestPillState.hotkey,
+        mode: latestPillState.mode,
+        barDesign: latestPillState.barDesign,
+        microphoneDeviceId: latestPillState.microphoneDeviceId,
+        micNoiseSuppression: latestPillState.micNoiseSuppression,
+        micAutoGainControl: latestPillState.micAutoGainControl,
+        micEchoCancellation: latestPillState.micEchoCancellation,
+        meetingNotesEnabled: latestPillState.meetingNotesEnabled,
+        ...message,
+        revision: ++pillRevision,
+      }
     : { ...latestPillState, ...message, revision: ++pillRevision };
   if (message.state === 'error') {
     lastFailure = { timestamp: Date.now(), errorMessage: String(message.errorMessage || 'Dictation failed') };
@@ -310,7 +321,15 @@ function startDictation(targetHwnd?: string) {
   const session = { id: ++sessionSequence, phase: 'recording' as const, context, controller: new AbortController() };
   activeSession = session;
   // Start the microphone immediately; slow UI Automation must not delay or reorder recording.
-  notifyPill({ state: 'listening', sessionId: session.id, microphoneDeviceId: store.getSettings().microphoneDeviceId });
+  const micSettings = store.getSettings();
+  notifyPill({
+    state: 'listening',
+    sessionId: session.id,
+    microphoneDeviceId: micSettings.microphoneDeviceId,
+    micNoiseSuppression: micSettings.micNoiseSuppression,
+    micAutoGainControl: micSettings.micAutoGainControl,
+    micEchoCancellation: micSettings.micEchoCancellation,
+  });
   void context.then((result) => {
     if (activeSession === session) currentContext = result;
   }).catch((error: Error) => {
@@ -470,7 +489,7 @@ app.whenReady().then(() => {
       if (!pasted) throw new Error('Could not paste. Your words are on the clipboard; use Ctrl+V in your text field.');
       inserted = true;
       const metricSettings=store.getSettings();
-      captureMetric('dictation_completed',{provider:metricSettings.provider,model:metricSettings.provider==='groq'?'turbo':metricSettings.localSttModel,language:metricSettings.dictationLanguage,audio_seconds:audioSeconds,words:result.formattedText.trim().split(/\s+/).length,is_rewrite:result.isInstruct,duration_ms:Date.now()-metricsStarted});
+      captureMetric('dictation_completed',{provider:metricSettings.provider,model:metricSettings.provider==='groq'?(metricSettings.groqSttModel==='whisper-large-v3'?'large-v3':'turbo'):metricSettings.localSttModel,language:metricSettings.dictationLanguage,audio_seconds:audioSeconds,words:result.formattedText.trim().split(/\s+/).length,is_rewrite:result.isInstruct,duration_ms:Date.now()-metricsStarted});
       if (activeSession !== session) return;
       // Failure to save history must never reclassify a successful insertion or paste twice.
       try {
@@ -509,15 +528,17 @@ app.whenReady().then(() => {
     const area = screen.getPrimaryDisplay().workArea;
     const expanded = payload?.expanded === true;
     const active = payload?.active === true;
-    const width = expanded ? 260 : active ? 140 : 64;
+    const width = expanded ? 260 : active ? 156 : 64;
     const height = expanded ? 96 : 40;
-    pillHitArea = expanded || active
-      ? { x: width / 2 - 60, y: height - 32, width: 120, height: 32 }
-      : { x: 8, y: height - 32, width: 48, height: 32 };
     const bounds = pillWindow.getBounds();
-    if (bounds.width !== width || bounds.height !== height) pillWindow.setBounds({
-      x: area.x + Math.round((area.width - width) / 2), y: area.y + area.height - height - pillBottomGap, width, height,
-    });
+    if (bounds.width !== width || bounds.height !== height) {
+      pillHitArea = expanded || active
+        ? { x: Math.max(0, width / 2 - 68), y: height - 32, width: Math.min(width, 136), height: 32 }
+        : { x: 8, y: height - 32, width: 48, height: 32 };
+      pillWindow.setBounds({
+        x: area.x + Math.round((area.width - width) / 2), y: area.y + area.height - height - pillBottomGap, width, height,
+      });
+    }
   });
   ipcMain.on('pill-hit-area', (event, rectangle) => {
     if (!pillWindow || event.sender !== pillWindow.webContents || !rectangle) return;
@@ -673,7 +694,7 @@ app.whenReady().then(() => {
   ipcMain.handle('update-settings', async (_event, newSettings) => {
     const current = store.getSettings();
     if(switchingModel) throw new Error('Wait for speech setup or model switching to finish before saving settings.');
-    const connectionFields = ['provider','groqApiKey','geminiApiKey','localSttUrl','localSttModel','dictationLanguage','instructModeEnabled','writingProvider','formattingProvider','romanizationProvider','localLlmUrl','localLlmModel'] as const;
+    const connectionFields = ['provider','groqApiKey','groqSttModel','geminiApiKey','localSttUrl','localSttModel','dictationLanguage','instructModeEnabled','writingProvider','formattingProvider','romanizationProvider','localLlmUrl','localLlmModel'] as const;
     if(localSetup.getStatus().state==='running'&&connectionFields.some(key=>newSettings[key]!==undefined&&newSettings[key]!==current[key])) throw new Error('Wait for speech setup to finish, or cancel it, before changing speech or text connections.');
     if ((activeSession || activeMeetingCapture || meetingStarting || meetingProcessing || dictationRecovery) && connectionFields.some(key => newSettings[key] !== undefined && newSettings[key] !== current[key])) throw new Error('Finish dictation or meeting processing before changing speech or text connections.');
     const changingShortcut = (newSettings.hotkey !== undefined && normalizeShortcut(newSettings.hotkey) !== current.hotkey) ||
@@ -715,7 +736,16 @@ app.whenReady().then(() => {
     if (newSettings.hotkey || newSettings.mode) {
       helperBridge.updateHotkey(updated.hotkey, updated.mode);
     }
-    notifyPill({ hotkey: updated.hotkey, mode: updated.mode, microphoneDeviceId: updated.microphoneDeviceId, barDesign: updated.barDesign });
+    notifyPill({
+      hotkey: updated.hotkey,
+      mode: updated.mode,
+      microphoneDeviceId: updated.microphoneDeviceId,
+      micNoiseSuppression: updated.micNoiseSuppression,
+      micAutoGainControl: updated.micAutoGainControl,
+      micEchoCancellation: updated.micEchoCancellation,
+      barDesign: updated.barDesign,
+      meetingNotesEnabled: updated.meetingNotesEnabled,
+    });
     // The dashboard follows prefers-color-scheme, which nativeTheme drives (also the Windows title bar).
     nativeTheme.themeSource = updated.theme;
     if (updated.autoLearnCorrections === false) { learningTargets.clear(); helperBridge.cancelLearning(); }

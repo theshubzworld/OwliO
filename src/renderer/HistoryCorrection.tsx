@@ -21,7 +21,7 @@ export function HistoryCorrection({item, open: controlled, onOpenChange}:{item:H
     }}>
       <label>Corrected version<textarea className="input" maxLength={5000} rows={3} value={draft} onChange={event=>setDraft(event.target.value)} required /></label>
       <p className="muted">This updates history and teaches spellings when learning is enabled. It does not change text already pasted in another app.</p>
-      <div className="memory-actions"><button className="btn btn-primary" disabled={busy||!draft.trim()}>{busy?'Checking…':'Save correction'}</button><button type="button" className="btn btn-secondary" disabled={busy} onClick={()=>setOpen(false)}>Cancel</button></div>
+      <div className="memory-actions"><button type="submit" className="btn btn-primary" disabled={busy||!draft.trim()}>{busy?'Checking…':'Save correction'}</button><button type="button" className="btn btn-secondary" disabled={busy} onClick={()=>setOpen(false)}>Cancel</button></div>
     </form>}
     {message&&<p className="muted" role="status">{message}</p>}
   </div>;

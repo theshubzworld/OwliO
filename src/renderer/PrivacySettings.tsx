@@ -16,7 +16,7 @@ export function PrivacySettings() {
         <dt><strong>Rewrites and meeting summaries</strong></dt>
         <dd>Cloud Writing AI receives the selected text and spoken command for rewrites, or the meeting transcript for summaries. Ollama processes these on your local server.</dd>
         <dt><strong>Correction learning</strong></dt>
-        <dd>When correction learning is enabled, Owlio checks edits in the same focused field for up to 30 seconds after pasting. With Gemini Writing AI configured, changed spelling candidates are sent for review. Password fields are excluded. Other suggestions wait for your approval in Dictionary.</dd>
+        <dd>When correction learning is enabled, Owlio checks edits in the same focused field for up to 30 seconds after pasting. With Gemini Writing AI configured, changed spelling candidates are sent for review. Password fields are excluded. Other suggestions wait for your approval in Word book.</dd>
         <dt><strong>Saved data</strong></dt>
         <dd>History, writing rules and vocabulary are saved on this computer. Audio is retained when Save audio recordings is enabled. API keys use Windows encryption. Cloud providers apply their own data policies and usage limits.</dd>
         <dt><strong>Optional account and usage reporting</strong></dt>

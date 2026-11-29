@@ -30,7 +30,7 @@ export function StyleSettings({settings,onChange,onOpenSettings}:{settings:AppSe
       <h3 id="structure-heading">Cleanup &amp; structure{!gemini && <span className="needs-gemini">Needs Gemini</span>}</h3>
       <p className="muted">Gemini fixes punctuation, removes fillers and resolves spoken corrections while keeping your details.</p>
       <label className="structure-toggle" htmlFor="gemini-structured-formatting"><input id="gemini-structured-formatting" type="checkbox" checked={settings.geminiStructuredFormatting!==false} disabled={!gemini} onChange={event=>onChange({geminiStructuredFormatting:event.target.checked})}/>Automatically organize lists and steps</label>
-      <p className="muted" id="list-formatting-help">{gemini?'Use bullets for lists and numbers for steps. Turn off to keep dictation as paragraphs.':settings.writingProvider==='gemini'?'Enable AI cleanup under Output & cleanup to organize lists.':'Connect Gemini and enable AI cleanup to organize lists automatically.'}</p>
+      <p className="muted" id="list-formatting-help">{gemini?'Use bullets for lists and numbers for steps. Turn off to keep dictation as paragraphs.':settings.writingProvider==='gemini'?'Enable AI cleanup under Text output to organize lists.':'Connect Gemini and enable AI cleanup to organize lists automatically.'}</p>
       <div className="style-example" aria-label="List formatting example"><span>Example when enabled</span><p>Kal do kaam hain:</p><ul><li>Rahul ko call karna.</li><li>Report bhejna.</li></ul></div>
     </section>
     <details className="settings-disclosure settings-advanced"><summary>Advanced punctuation<span>Spacing and sentence endings</span></summary>

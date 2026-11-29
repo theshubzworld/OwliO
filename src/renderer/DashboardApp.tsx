@@ -45,7 +45,7 @@ import {
   Monitor,
 } from 'lucide-react';
 import { ShortcutSettings } from './ShortcutSettings';
-import { speechModelLabel } from '../shared/speechModels';
+import { DEFAULT_GROQ_SPEECH_MODEL, GROQ_SPEECH_MODELS, groqSpeechModelLabel, speechModelLabel } from '../shared/speechModels';
 import { PrivacySettings } from './PrivacySettings';
 import { AccountPrivacy, AdminDashboard } from './AccountPrivacy';
 import { accountAccessError } from '../shared/accountAccess';
@@ -80,9 +80,9 @@ const SETUP_STEPS: { tab: DashboardTab; label: string; hint: string; section?: S
 const TAB_ALIASES: Record<string, DashboardTab> = { dictionary: 'words', snippets: 'words', insights: 'dictation', scratchpad: 'dictation' };
 type SettingsSection = 'speech' | 'text' | 'general' | 'style';
 const SETTINGS_FIELDS: Record<SettingsSection, string[]> = {
-  speech: ['localSttModel', 'provider', 'groqApiKey', 'localSttUrl', 'dictationLanguage'],
+  speech: ['localSttModel', 'provider', 'groqApiKey', 'groqSttModel', 'localSttUrl', 'dictationLanguage'],
   text: ['writingProvider', 'localLlmModel', 'groqApiKey', 'formattingProvider', 'geminiApiKey', 'romanizationProvider', 'localLlmUrl', 'instructModeEnabled'],
-  general: ['barDesign', 'microphoneDeviceId', 'hotkey', 'mode', 'retainAudio', 'startWithWindows'],
+  general: ['barDesign', 'microphoneDeviceId', 'micNoiseSuppression', 'micAutoGainControl', 'micEchoCancellation', 'hotkey', 'mode', 'retainAudio', 'startWithWindows'],
   style: ['writingStyle', 'geminiStructuredFormatting', 'contextAwarePunctuation', 'punctuationMode', 'autoLearnCorrections'],
 };
 const DASHBOARD_TABS: DashboardTab[] = ['dictation', 'words', 'setup', 'labs', 'notetaker', 'style', 'settings', 'models', 'text', 'account', 'admin'];
@@ -112,11 +112,6 @@ export const DashboardApp: React.FC = () => {
   const testRecorderRef = useRef<AudioRecorder | null>(null);
   const peakHoldTimeRef = useRef<number>(0);
 
-  // Audio DSP constraints toggles
-  const [micNoiseSuppression, setMicNoiseSuppression] = useState(true);
-  const [micAutoGainControl, setMicAutoGainControl] = useState(true);
-  const [micEchoCancellation, setMicEchoCancellation] = useState(true);
-
   // Quality Recording & Playback test
   const [isRecordingQualitySample, setIsRecordingQualitySample] = useState(false);
   const [qualityCountdown, setQualityCountdown] = useState(5);
@@ -139,6 +134,7 @@ export const DashboardApp: React.FC = () => {
   const [settings, setSettings] = useState<any>({
     provider: 'local',
     groqApiKey: '',
+    groqSttModel: DEFAULT_GROQ_SPEECH_MODEL,
     formattingProvider: 'basic',
     writingProvider: 'off',
     geminiApiKey: '',
@@ -161,6 +157,9 @@ export const DashboardApp: React.FC = () => {
     instructModeEnabled: false,
     minAudioDurationMs: 300,
     microphoneDeviceId: '',
+    micNoiseSuppression: true,
+    micAutoGainControl: true,
+    micEchoCancellation: true,
     dictationLanguage: 'en',
     retainAudio: true,
     startWithWindows: false,
@@ -230,17 +229,24 @@ export const DashboardApp: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [startupStatus, setStartupStatus] = useState<{supported:boolean;enabled:boolean;error?:string}|null>(null);
+  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const flashCopied = (id: string) => {
+    if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+    setCopiedId(id);
+    copiedTimerRef.current = setTimeout(() => { setCopiedId(null); copiedTimerRef.current = null; }, 1500);
+  };
   const allSettingsFields = [...new Set(Object.values(SETTINGS_FIELDS).flat())];
-  const sectionDirty = (_section: SettingsSection) => savedSettings && allSettingsFields.some(key => settings[key] !== savedSettings[key]);
-  const sectionSaved = (section: SettingsSection) => !!savedSettings && !sectionDirty(section);
+  const anySettingsDirty = Boolean(savedSettings && allSettingsFields.some(key => settings[key] !== savedSettings[key]));
+  const sectionDirty = (section: SettingsSection) => Boolean(savedSettings && SETTINGS_FIELDS[section].some(key => settings[key] !== savedSettings[key]));
+  const sectionSaved = (_section: SettingsSection) => !!savedSettings && !anySettingsDirty && !saveError;
   const applySavedSettings = (patch: any) => {
     setSettings((previous: any) => ({...previous, ...patch}));
-    setSavedSettings((previous: any) => ({...previous, ...patch}));
+    setSavedSettings((previous: any) => previous ? {...previous, ...patch} : previous);
   };
   const syncSetupSettings = (patch: any) => {
     // A background runtime refresh must not replace a pending provider or server edit.
     setSettings((previous: any) => ({...previous, ...Object.fromEntries(Object.entries(patch).filter(([key]) => !savedSettings || previous[key] === savedSettings[key]))}));
-    setSavedSettings((previous: any) => ({...previous, ...patch}));
+    setSavedSettings((previous: any) => previous ? {...previous, ...patch} : previous);
   };
 
   // Main sets nativeTheme from the saved choice, so the system color scheme reflects Auto, Light or Dark.
@@ -249,11 +255,18 @@ export const DashboardApp: React.FC = () => {
     const apply = () => { document.documentElement.dataset.theme = scheme.matches ? 'dark' : 'light'; };
     apply();
     scheme.addEventListener('change', apply);
-    return () => scheme.removeEventListener('change', apply);
+    return () => {
+      scheme.removeEventListener('change', apply);
+      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+    };
   }, []);
   const chooseTheme = (theme: 'system' | 'light' | 'dark') => {
+    const previous = settings.theme;
     applySavedSettings({ theme });
-    void (window as any).api.updateSettings({ theme }).catch((error: Error) => setSaveError(error.message));
+    void (window as any).api.updateSettings({ theme }).catch((error: Error) => {
+      applySavedSettings({ theme: previous });
+      setSaveError(error.message);
+    });
   };
 
   useEffect(() => {
@@ -370,12 +383,53 @@ export const DashboardApp: React.FC = () => {
   };
 
   const saveButton = (section: SettingsSection) => <div className="section-save">
-    {sectionDirty(section) && <span className="unsaved-note" role="status">Unsaved changes</span>}
-    <button className="btn btn-primary" disabled={saving || choosingLanguage || !savedSettings || !sectionDirty(section)} onClick={() => void handleSaveSettings(section)}>
+    {anySettingsDirty && <span className="unsaved-note" role="status">Unsaved changes</span>}
+    <button className="btn btn-primary" disabled={saving || choosingLanguage || !savedSettings || !anySettingsDirty} onClick={() => void handleSaveSettings(section)}>
       {sectionSaved(section) ? <Check size={16}/> : <Sliders size={16}/>}
       <span>{saving ? 'Saving…' : sectionSaved(section) ? 'Saved!' : 'Save settings'}</span>
     </button>
   </div>;
+
+  const micRecorderOptions = (overrides?: Partial<{ deviceId: string; noiseSuppression: boolean; autoGainControl: boolean; echoCancellation: boolean; allowSilence: boolean }>) => ({
+    deviceId: overrides?.deviceId ?? settings.microphoneDeviceId,
+    noiseSuppression: overrides?.noiseSuppression ?? (settings.micNoiseSuppression !== false),
+    autoGainControl: overrides?.autoGainControl ?? (settings.micAutoGainControl !== false),
+    echoCancellation: overrides?.echoCancellation ?? (settings.micEchoCancellation !== false),
+    ...(overrides?.allowSilence ? { allowSilence: true } : {}),
+  });
+
+  const startLiveMicTest = async (overrides?: Partial<{ deviceId: string; noiseSuppression: boolean; autoGainControl: boolean; echoCancellation: boolean }>) => {
+    setIsTestingMic(true);
+    setMicTestVolume(0);
+    setMicPeakVolume(0);
+    setMicTestDb(-100);
+    await testRecorderRef.current?.dispose();
+    if (!accessAllowedRef.current) { setIsTestingMic(false); return; }
+    const recorder = new AudioRecorder();
+    testRecorderRef.current = recorder;
+    recorder.onAudioMetrics = ({ volume, db }) => {
+      setMicTestDb(Math.round(db));
+      setMicTestVolume((prev) => (volume > prev ? volume : Math.max(0, prev - 0.035)));
+      setMicPeakVolume((prev) => {
+        if (volume > prev) {
+          peakHoldTimeRef.current = Date.now() + 1500;
+          return volume;
+        }
+        if (Date.now() > peakHoldTimeRef.current) {
+          return Math.max(0, prev - 0.02);
+        }
+        return prev;
+      });
+    };
+    try {
+      await recorder.start(micRecorderOptions(overrides));
+    } catch (err) {
+      console.error('Failed to test microphone', err);
+      await testRecorderRef.current?.dispose();
+      testRecorderRef.current = null;
+      setIsTestingMic(false);
+    }
+  };
 
   const handleTestMicToggle = async () => {
     if (isTestingMic) {
@@ -386,43 +440,7 @@ export const DashboardApp: React.FC = () => {
       await testRecorderRef.current?.dispose();
       testRecorderRef.current = null;
     } else {
-      setIsTestingMic(true);
-      setMicTestVolume(0);
-      setMicPeakVolume(0);
-      setMicTestDb(-100);
-      await testRecorderRef.current?.dispose();
-      if (!accessAllowedRef.current) { setIsTestingMic(false); return; }
-      const recorder = new AudioRecorder();
-      testRecorderRef.current = recorder;
-      recorder.onAudioMetrics = ({ volume, db }) => {
-        setMicTestDb(Math.round(db));
-        setMicTestVolume((prev) => (volume > prev ? volume : Math.max(0, prev - 0.035)));
-        setMicPeakVolume((prev) => {
-          if (volume > prev) {
-            peakHoldTimeRef.current = Date.now() + 1500;
-            return volume;
-          }
-          if (Date.now() > peakHoldTimeRef.current) {
-            return Math.max(0, prev - 0.02);
-          }
-          return prev;
-        });
-      };
-      recorder.onVolumeChange = (vol) => {
-        setMicTestVolume((prev) => (vol > prev ? vol : Math.max(0, prev - 0.035)));
-      };
-      try {
-        await recorder.start({
-          deviceId: settings.microphoneDeviceId,
-          noiseSuppression: micNoiseSuppression,
-          autoGainControl: micAutoGainControl,
-          echoCancellation: micEchoCancellation,
-        });
-      } catch (err) {
-        console.error('Failed to test microphone', err);
-        await testRecorderRef.current?.dispose();
-        setIsTestingMic(false);
-      }
+      await startLiveMicTest();
     }
   };
 
@@ -445,7 +463,10 @@ export const DashboardApp: React.FC = () => {
       if (result && result.buffer && result.buffer.byteLength > 44) {
         const blob = new Blob([result.buffer], { type: 'audio/wav' });
         const url = URL.createObjectURL(blob);
-        setQualitySampleUrl(url);
+        setQualitySampleUrl((prev) => {
+          if (prev) URL.revokeObjectURL(prev);
+          return url;
+        });
 
         const int16 = new Int16Array(result.buffer, 44);
         let peak = 0;
@@ -520,7 +541,10 @@ export const DashboardApp: React.FC = () => {
       qualityAudioPlayerRef.current.pause();
       setQualityIsPlaying(false);
     }
-    setQualitySampleUrl(null);
+    setQualitySampleUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return null;
+    });
     setQualityMetrics(null);
     setQualityCountdown(5);
     setIsRecordingQualitySample(true);
@@ -529,12 +553,7 @@ export const DashboardApp: React.FC = () => {
     qualityRecorderRef.current = recorder;
 
     try {
-      await recorder.start({
-        deviceId: settings.microphoneDeviceId,
-        noiseSuppression: micNoiseSuppression,
-        autoGainControl: micAutoGainControl,
-        echoCancellation: micEchoCancellation,
-      });
+      await recorder.start(micRecorderOptions({ allowSilence: true }));
 
       let remaining = 5;
       qualityTimerRef.current = setInterval(() => {
@@ -645,8 +664,7 @@ export const DashboardApp: React.FC = () => {
   const handleCopyHistory = async (text: string, id: string) => {
     try {
       await (window as any).api.copyText(text);
-      setCopiedId(id);
-      setTimeout(() => setCopiedId(null), 1500);
+      flashCopied(id);
     } catch (error) { setSaveError(error instanceof Error ? error.message : 'Could not copy your words.'); }
   };
 
@@ -701,7 +719,7 @@ export const DashboardApp: React.FC = () => {
       recorder.onDurationLimit = () => { setMeetingError('The two-hour recording limit was reached. Generating notes from the captured audio.'); void stopMeetingRecording(); };
       recorder.onInputEnded = () => { setMeetingError('The microphone disconnected. Processing the audio captured so far.'); void stopMeetingRecording(); };
       setIsMeetingRecording(true);
-      await recorder.start(settings.microphoneDeviceId);
+      await recorder.start(micRecorderOptions());
       if (!session.stopping) meetingTimerRef.current = setInterval(() => setMeetingDuration(d => d + 1), 1000);
     } catch (e) {
       const session = meetingSessionRef.current;
@@ -785,13 +803,17 @@ export const DashboardApp: React.FC = () => {
     return groups;
   }, []);
   const saveNow = (patch: Record<string, unknown>) => {
+    const rollback = Object.fromEntries(Object.keys(patch).map(key => [key, settings[key]]));
     applySavedSettings(patch);
-    void (window as any).api.updateSettings(patch).catch((error: Error) => setSaveError(error.message));
+    void (window as any).api.updateSettings(patch).catch((error: Error) => {
+      applySavedSettings(rollback);
+      setSaveError(error.message);
+    });
   };
   const microphoneName = audioDevices.find(device => device.deviceId === settings.microphoneDeviceId)?.label || 'System default';
   const speechModelName = settings.provider === 'local'
     ? speechModelLabel(settings.localSttModel || 'base')
-    : 'Groq';
+    : `Groq · ${groqSpeechModelLabel(settings.groqSttModel)}`;
   const outputScript = settings.romanizationProvider === 'gemini' && usesHindiConversion(settings.dictationLanguage) ? 'Roman Hinglish · Gemini'
     : 'Speech model’s original script';
   const cleanupName = settings.formattingProvider==='basic'?'Basic punctuation':`Writing AI · ${writingProvider(settings)}`;
@@ -839,7 +861,7 @@ export const DashboardApp: React.FC = () => {
       {/* Main Content Area */}
       <div className="main-content">
         {accessLocked?<AccountPrivacy onContinue={()=>setActiveTab('dictation')} onAdmin={()=>{}}/>:settings.setupCompleted===false && activeTab!=='account' && activeTab!=='admin'?<FirstRunSetup onChange={applySavedSettings} onDone={()=>setActiveTab('models')} onAccount={()=>setActiveTab('account')}/>:<>
-        {(activeTab === 'setup' || SETUP_PAGES.includes(activeTab)) && <nav className="setup-steps" aria-label="Setup steps">
+        {settings.setupCompleted !== false && (activeTab === 'setup' || SETUP_PAGES.includes(activeTab)) && <nav className="setup-steps" aria-label="Setup steps">
           {SETUP_STEPS.map((step, index) => {
             const current = activeTab === step.tab || (activeTab === 'admin' && step.tab === 'account');
             return <button key={step.tab} className={`setup-step${current ? ' current' : ''}`} aria-current={current ? 'step' : undefined} onClick={() => setActiveTab(step.tab)}>
@@ -907,11 +929,11 @@ export const DashboardApp: React.FC = () => {
                   </div>
                 ) : (
                   historyGroups.map(group => <section key={group.label} className="history-day" aria-label={group.label}><h3 className="history-day-label">{group.label}</h3>{group.items.map((item) => (
-                    <div key={item.id} className="history-item">
+                    <div key={item.id} className={`history-item${playingId === item.id ? ' playing' : ''}`}>
                       <div className="history-meta">
                         <span className="app-badge">{item.processName || 'Window'}</span>
                         {item.isInstruct && (
-                          <span className="app-badge" style={{ background: 'rgba(168, 85, 247, 0.2)', color: 'var(--c-80559a)' }}>
+                          <span className="app-badge rewrite-badge">
                             Rewrite
                           </span>
                         )}
@@ -920,7 +942,7 @@ export const DashboardApp: React.FC = () => {
                         <div style={{ marginLeft: 'auto', display: 'flex', gap: '4px' }}>
                           {item.deliveryStatus === 'failed' && item.audioUrl && <button className="btn btn-secondary" disabled={Boolean(recoveringId)} onClick={async () => {
                             setRecoveringId(item.id);
-                            try { await (window as any).api.recoverDictation(item.id); setCopiedId(item.id); }
+                            try { await (window as any).api.recoverDictation(item.id); flashCopied(item.id); }
                             catch (error) { setSaveError(error instanceof Error ? error.message : 'Could not recover this recording.'); }
                             finally { setRecoveringId(''); }
                           }}>{recoveringId === item.id ? 'Recovering…' : 'Transcribe again'}</button>}
@@ -984,7 +1006,7 @@ export const DashboardApp: React.FC = () => {
               )}
             </div>
 
-            {writingProvider(settings)==='off'&&<p className="muted">Meetings save a transcript. Connect Writing AI in Text &amp; style to add summaries.</p>}
+            {writingProvider(settings)==='off'&&<p className="muted">Meetings save a transcript. Connect Writing AI in Text output to add summaries.</p>}
             {meetingError && <p className="delivery-error" role="alert">{meetingError}</p>}
             {meetingRecoveries.length > 0 && <section className="card" aria-label="Unfinished meeting recordings">
               <h3>Unfinished recordings</h3><p className="muted">Retry uses completed transcription chunks. Discard removes the saved recording.</p>
@@ -1003,8 +1025,11 @@ export const DashboardApp: React.FC = () => {
                 className="card"
                 style={{
                   border: '1px solid rgba(239, 68, 68, 0.4)',
+                  borderRadius: 'var(--radius-md)',
+                  padding: '16px 20px',
                   background: 'rgba(239, 68, 68, 0.05)',
                   display: 'flex',
+                  flexDirection: 'row',
                   alignItems: 'center',
                   justifyContent: 'space-between',
                 }}
@@ -1101,10 +1126,11 @@ export const DashboardApp: React.FC = () => {
             <WritingMemory view="vocabulary"/>
             <div className="card">
               <h3 style={{ fontSize: 'var(--text-lg)', fontWeight: 600 }}>Add word or replacement</h3>
-              <div style={{ display: 'flex', gap: '12px', marginTop: '8px' }}>
+              <form style={{ display: 'flex', gap: '12px', marginTop: '8px' }} onSubmit={(e) => { e.preventDefault(); void handleAddDictionaryItem(); }}>
                 <input
                   type="text"
                   className="input"
+                  aria-label="Spoken word or phrase"
                   placeholder="When you say (e.g. 'k8s')..."
                   value={newFrom}
                   onChange={(e) => setNewFrom(e.target.value)}
@@ -1112,15 +1138,16 @@ export const DashboardApp: React.FC = () => {
                 <input
                   type="text"
                   className="input"
+                  aria-label="Replacement spelling"
                   placeholder="Replace with (e.g. 'Kubernetes')..."
                   value={newTo}
                   onChange={(e) => setNewTo(e.target.value)}
                 />
-                <button className="btn btn-primary" onClick={handleAddDictionaryItem}>
+                <button type="submit" className="btn btn-primary">
                   <Plus size={16} />
                   <span>Add</span>
                 </button>
-              </div>
+              </form>
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -1128,14 +1155,14 @@ export const DashboardApp: React.FC = () => {
                 <div
                   key={item.id}
                   className="history-item"
-                  style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+                  style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0, flexWrap: 'wrap', overflowWrap: 'anywhere' }}>
                     <span style={{ color: 'var(--c-746f6b)', fontFamily: 'monospace' }}>"{item.from}"</span>
                     <span style={{ color: 'var(--c-746f6b)' }}>→</span>
                     <span style={{ color: 'var(--c-76608c)', fontWeight: 600, fontFamily: 'monospace' }}>"{item.to}"</span>
                   </div>
-                  <button className="btn btn-secondary" style={{ padding: '4px' }} onClick={() => handleDeleteDictionaryItem(item.id)}>
+                  <button type="button" className="btn btn-secondary" style={{ padding: '4px', flexShrink: 0 }} aria-label={`Delete replacement ${item.from}`} title={`Delete replacement ${item.from}`} onClick={() => handleDeleteDictionaryItem(item.id)}>
                     <Trash2 size={14} style={{ color: 'var(--c-b14848)' }} />
                   </button>
                 </div>
@@ -1156,12 +1183,13 @@ export const DashboardApp: React.FC = () => {
               </div>
             </div>
 
-            <div className="card">
+            <form className="card" onSubmit={(e) => { e.preventDefault(); void handleAddSnippet(); }}>
               <h3 style={{ fontSize: 'var(--text-lg)', fontWeight: 600 }}>Add shortcut</h3>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginTop: '8px' }}>
                 <input
                   type="text"
                   className="input"
+                  aria-label="Shortcut trigger phrase"
                   placeholder="Trigger phrase (e.g. ';intro')"
                   value={newSnippetTrigger}
                   onChange={(e) => setNewSnippetTrigger(e.target.value)}
@@ -1169,6 +1197,7 @@ export const DashboardApp: React.FC = () => {
                 <input
                   type="text"
                   className="input"
+                  aria-label="Shortcut description"
                   placeholder="Description (optional)"
                   value={newSnippetDesc}
                   onChange={(e) => setNewSnippetDesc(e.target.value)}
@@ -1176,30 +1205,31 @@ export const DashboardApp: React.FC = () => {
               </div>
               <textarea
                 className="input"
+                aria-label="Expanded shortcut text"
                 style={{ marginTop: '8px', height: '80px', resize: 'vertical' }}
                 placeholder="Expanded template text..."
                 value={newSnippetText}
                 onChange={(e) => setNewSnippetText(e.target.value)}
               />
-              <button className="btn btn-primary" style={{ marginTop: '8px' }} onClick={handleAddSnippet}>
+              <button type="submit" className="btn btn-primary" style={{ marginTop: '8px', alignSelf: 'flex-start' }}>
                 <Plus size={16} />
                 <span>Add shortcut</span>
               </button>
-            </div>
+            </form>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
               {snippets.map((snip) => (
                 <div key={snip.id} className="card">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flexWrap: 'wrap', overflowWrap: 'anywhere' }}>
                       <span className="app-badge" style={{ fontFamily: 'monospace' }}>{snip.trigger}</span>
                       <span style={{ fontSize: 'var(--text-sm)', color: 'var(--c-746f6b)' }}>{snip.description}</span>
                     </div>
-                    <button className="btn btn-secondary" style={{ padding: '4px' }} onClick={() => handleDeleteSnippet(snip.id)}>
+                    <button type="button" className="btn btn-secondary" style={{ padding: '4px', flexShrink: 0 }} aria-label={`Delete shortcut ${snip.trigger}`} title={`Delete shortcut ${snip.trigger}`} onClick={() => handleDeleteSnippet(snip.id)}>
                       <Trash2 size={14} style={{ color: 'var(--c-b14848)' }} />
                     </button>
                   </div>
-                  <div style={{ marginTop: '8px', fontSize: 'var(--text-md)', color: 'var(--c-292627)', whiteSpace: 'pre-wrap' }}>
+                  <div style={{ marginTop: '8px', fontSize: 'var(--text-md)', color: 'var(--c-292627)', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
                     {snip.replacement}
                   </div>
                 </div>
@@ -1227,7 +1257,7 @@ export const DashboardApp: React.FC = () => {
               <h3>Correction learning</h3>
               <label className="structure-toggle"><input type="checkbox" checked={settings.autoLearnCorrections !== false} onChange={event=>setSettings((previous:any)=>({...previous,autoLearnCorrections:event.target.checked}))}/>Learn spellings from my corrections</label>
               <p className="muted">Learn spellings from corrections to recent dictations. Review suggestions in Word book. Accepted spellings fix future dictations, with or without Gemini.</p>
-              <details className="settings-disclosure"><summary>How learning works</summary><p className="muted">Owlio checks the same focused field for up to 30 seconds after pasting. With Gemini Writing AI configured, changed spelling candidates are sent for review. Password fields are excluded. You can also use “Correct this dictation” in History.</p></details>
+              <details className="settings-disclosure"><summary>How learning works</summary><p className="muted">Owlio checks the same focused field for up to 30 seconds after pasting. With Gemini Writing AI configured, changed spelling candidates are sent for review. Password fields are excluded. You can also use “Correct” on Home.</p></details>
             </section>
 
             {writingProvider(settings) !== 'gemini' || settings.formattingProvider === 'basic' ? <p className="muted"><span className="needs-gemini">Needs Gemini</span> Writing rules are applied by Gemini cleanup.</p> : null}
@@ -1325,20 +1355,37 @@ export const DashboardApp: React.FC = () => {
               )}
 
               {settings.provider === 'groq' && (
-                <div style={{ marginTop: '12px' }}>
-                  <label htmlFor="groq-speech-key" style={{ fontSize: 'var(--text-sm)', color: 'var(--c-746f6b)', display: 'block', marginBottom: '4px' }}>
-                    Groq API Key
-                  </label>
-                  <input
-                    id="groq-speech-key"
-                    autoComplete="off"
-                    type="password"
-                    className="input"
-                    placeholder="gsk_..."
-                    value={settings.groqApiKey || ''}
-                    onChange={(e) => setSettings({ ...settings, groqApiKey: e.target.value })}
-                  />
-                </div>
+                <>
+                  <div style={{ marginTop: '12px' }}>
+                    <label htmlFor="groq-speech-key" style={{ fontSize: 'var(--text-sm)', color: 'var(--c-746f6b)', display: 'block', marginBottom: '4px' }}>
+                      Groq API Key
+                    </label>
+                    <input
+                      id="groq-speech-key"
+                      autoComplete="off"
+                      type="password"
+                      className="input"
+                      placeholder="gsk_..."
+                      value={settings.groqApiKey || ''}
+                      onChange={(e) => setSettings({ ...settings, groqApiKey: e.target.value })}
+                    />
+                  </div>
+                  <div style={{ marginTop: '12px' }}>
+                    <label htmlFor="groq-speech-model" style={{ fontSize: 'var(--text-sm)', color: 'var(--c-746f6b)', display: 'block', marginBottom: '4px' }}>
+                      Groq Whisper model
+                    </label>
+                    <select
+                      id="groq-speech-model"
+                      className="select"
+                      value={settings.groqSttModel || DEFAULT_GROQ_SPEECH_MODEL}
+                      onChange={(e) => setSettings({ ...settings, groqSttModel: e.target.value })}
+                    >
+                      {GROQ_SPEECH_MODELS.map((model) => (
+                        <option key={model.id} value={model.id}>{model.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                </>
               )}
 
 
@@ -1434,8 +1481,9 @@ export const DashboardApp: React.FC = () => {
                   style={{ flex: 1, minWidth: '220px' }}
                   value={settings.microphoneDeviceId || ''}
                   onChange={(e) => {
-                    setSettings({ ...settings, microphoneDeviceId: e.target.value });
-                    if (isTestingMic) void handleTestMicToggle();
+                    const nextDevice = e.target.value;
+                    setSettings({ ...settings, microphoneDeviceId: nextDevice });
+                    if (isTestingMic) void startLiveMicTest({ deviceId: nextDevice });
                   }}
                 >
                   <option value="">Windows default</option>
@@ -1489,11 +1537,11 @@ export const DashboardApp: React.FC = () => {
                       <Radio size={14} style={{ color: micTestVolume > 0.1 ? 'var(--c-2e7d32)' : 'var(--c-746f6b)' }} />
                       <strong style={{ fontWeight: 600 }}>Live Input Signal:</strong>
                       <span>{Math.round(micTestVolume * 100)}% Volume</span>
-                      {micTestDb > -90 && <span style={{ color: 'var(--c-8a827d)' }}>({micTestDb} dBFS)</span>}
+                      {micTestDb > -90 && <span style={{ color: 'var(--c-5b5357)' }}>({micTestDb} dBFS)</span>}
                     </div>
                     <div style={{ fontSize: 'var(--text-xs)', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                      <span style={{ color: 'var(--c-8a827d)' }}>Peak:</span>
-                      <strong style={{ color: micPeakVolume > 0.85 ? 'var(--c-dc2626)' : micPeakVolume > 0.2 ? 'var(--c-2e7d32)' : 'var(--c-8a827d)' }}>
+                      <span style={{ color: 'var(--c-5b5357)' }}>Peak:</span>
+                      <strong style={{ color: micPeakVolume > 0.85 ? 'var(--c-dc2626)' : micPeakVolume > 0.2 ? 'var(--c-2e7d32)' : 'var(--c-5b5357)' }}>
                         {Math.round(micPeakVolume * 100)}%
                       </strong>
                     </div>
@@ -1528,7 +1576,7 @@ export const DashboardApp: React.FC = () => {
                   {/* Live Feedback Status */}
                   <div style={{ marginTop: '8px', display: 'flex', alignItems: 'center', gap: '8px', fontSize: 'var(--text-xs)' }}>
                     {micTestVolume < 0.03 ? (
-                      <span style={{ color: 'var(--c-9e9a95)', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                      <span style={{ color: 'var(--c-5b5357)', display: 'flex', alignItems: 'center', gap: '4px' }}>
                         <VolumeX size={14} /> Silent / No signal — speak or check if your microphone is unmuted.
                       </span>
                     ) : micTestVolume < 0.2 ? (
@@ -1594,25 +1642,25 @@ export const DashboardApp: React.FC = () => {
                   {/* Metrics Badges */}
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '8px', marginTop: '12px' }}>
                     <div style={{ padding: '8px 12px', background: 'var(--c-ffffff)', borderRadius: '6px', border: '1px solid var(--c-ebe5dc)' }}>
-                      <span style={{ fontSize: 'var(--text-xs)', color: 'var(--c-8a827d)', display: 'block' }}>Peak Level</span>
+                      <span style={{ fontSize: 'var(--text-xs)', color: 'var(--c-5b5357)', display: 'block' }}>Peak Level</span>
                       <strong style={{ fontSize: 'var(--text-sm)', color: qualityMetrics.peakDb > -6 ? 'var(--c-dc2626)' : qualityMetrics.peakDb > -24 ? 'var(--c-2e7d32)' : 'var(--c-b45309)' }}>
                         {qualityMetrics.peakDb} dBFS
                       </strong>
                     </div>
                     <div style={{ padding: '8px 12px', background: 'var(--c-ffffff)', borderRadius: '6px', border: '1px solid var(--c-ebe5dc)' }}>
-                      <span style={{ fontSize: 'var(--text-xs)', color: 'var(--c-8a827d)', display: 'block' }}>Speech Volume</span>
+                      <span style={{ fontSize: 'var(--text-xs)', color: 'var(--c-5b5357)', display: 'block' }}>Speech Volume</span>
                       <strong style={{ fontSize: 'var(--text-sm)', color: qualityMetrics.speechRmsDb > -30 ? 'var(--c-2e7d32)' : 'var(--c-b45309)' }}>
                         {qualityMetrics.speechRmsDb} dBFS
                       </strong>
                     </div>
                     <div style={{ padding: '8px 12px', background: 'var(--c-ffffff)', borderRadius: '6px', border: '1px solid var(--c-ebe5dc)' }}>
-                      <span style={{ fontSize: 'var(--text-xs)', color: 'var(--c-8a827d)', display: 'block' }}>Noise Floor</span>
+                      <span style={{ fontSize: 'var(--text-xs)', color: 'var(--c-5b5357)', display: 'block' }}>Noise Floor</span>
                       <strong style={{ fontSize: 'var(--text-sm)', color: qualityMetrics.noiseFloorDb < -35 ? 'var(--c-2e7d32)' : 'var(--c-b45309)' }}>
                         {qualityMetrics.noiseFloorDb} dBFS
                       </strong>
                     </div>
                     <div style={{ padding: '8px 12px', background: 'var(--c-ffffff)', borderRadius: '6px', border: '1px solid var(--c-ebe5dc)' }}>
-                      <span style={{ fontSize: 'var(--text-xs)', color: 'var(--c-8a827d)', display: 'block' }}>Signal-to-Noise</span>
+                      <span style={{ fontSize: 'var(--text-xs)', color: 'var(--c-5b5357)', display: 'block' }}>Signal-to-Noise</span>
                       <strong style={{ fontSize: 'var(--text-sm)', color: qualityMetrics.snr > 15 ? 'var(--c-2e7d32)' : 'var(--c-b45309)' }}>
                         ~{qualityMetrics.snr} dB
                       </strong>
@@ -1637,16 +1685,17 @@ export const DashboardApp: React.FC = () => {
               <div style={{ marginTop: '16px', paddingTop: '12px', borderTop: '1px solid var(--c-e8e3da)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px', flexWrap: 'wrap', gap: '4px' }}>
                   <strong style={{ fontSize: 'var(--text-xs)', color: 'var(--c-5b5357)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Audio Processing Enhancements</strong>
-                  <span style={{ fontSize: 'var(--text-xs)', color: 'var(--c-8a827d)' }}>Applies to both dictation &amp; tests</span>
+                  <span style={{ fontSize: 'var(--text-xs)', color: 'var(--c-5b5357)' }}>Applies to dictation, meetings &amp; tests (save settings to keep)</span>
                 </div>
                 <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
                   <label style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: 'var(--text-sm)', cursor: 'pointer' }}>
                     <input
                       type="checkbox"
-                      checked={micNoiseSuppression}
+                      checked={settings.micNoiseSuppression !== false}
                       onChange={(e) => {
-                        setMicNoiseSuppression(e.target.checked);
-                        if (isTestingMic) void handleTestMicToggle();
+                        const checked = e.target.checked;
+                        setSettings((previous: any) => ({ ...previous, micNoiseSuppression: checked }));
+                        if (isTestingMic) void startLiveMicTest({ noiseSuppression: checked });
                       }}
                     />
                     Noise suppression
@@ -1654,10 +1703,11 @@ export const DashboardApp: React.FC = () => {
                   <label style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: 'var(--text-sm)', cursor: 'pointer' }}>
                     <input
                       type="checkbox"
-                      checked={micAutoGainControl}
+                      checked={settings.micAutoGainControl !== false}
                       onChange={(e) => {
-                        setMicAutoGainControl(e.target.checked);
-                        if (isTestingMic) void handleTestMicToggle();
+                        const checked = e.target.checked;
+                        setSettings((previous: any) => ({ ...previous, micAutoGainControl: checked }));
+                        if (isTestingMic) void startLiveMicTest({ autoGainControl: checked });
                       }}
                     />
                     Auto gain control (AGC)
@@ -1665,17 +1715,18 @@ export const DashboardApp: React.FC = () => {
                   <label style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: 'var(--text-sm)', cursor: 'pointer' }}>
                     <input
                       type="checkbox"
-                      checked={micEchoCancellation}
+                      checked={settings.micEchoCancellation !== false}
                       onChange={(e) => {
-                        setMicEchoCancellation(e.target.checked);
-                        if (isTestingMic) void handleTestMicToggle();
+                        const checked = e.target.checked;
+                        setSettings((previous: any) => ({ ...previous, micEchoCancellation: checked }));
+                        if (isTestingMic) void startLiveMicTest({ echoCancellation: checked });
                       }}
                     />
                     Echo cancellation
                   </label>
                 </div>
-                <p style={{ fontSize: 'var(--text-xs)', color: 'var(--c-8a827d)', marginTop: '4px' }}>
-                  Tip: If using an external USB audio interface (like USB-UAC AP) or studio condenser mic, turning off Auto Gain Control often provides cleaner, more natural sound.
+                <p style={{ fontSize: 'var(--text-xs)', color: 'var(--c-5b5357)', marginTop: '4px' }}>
+                  Tip: If using an external USB audio interface (like USB-UAC AP) or studio condenser mic, turning off Noise suppression, Auto Gain Control, and Echo cancellation prevents browser DSP from suppressing your voice.
                 </p>
               </div>
             </div>
@@ -1697,7 +1748,7 @@ export const DashboardApp: React.FC = () => {
             <PrivacySettings/>
           </section>
         )}
-        {SETUP_PAGES.includes(activeTab) && (() => {
+        {settings.setupCompleted !== false && SETUP_PAGES.includes(activeTab) && (() => {
           const index = SETUP_STEPS.findIndex(step => step.tab === (activeTab === 'admin' ? 'account' : activeTab));
           const previous = SETUP_STEPS[index - 1], next = SETUP_STEPS[index + 1];
           return <div className="setup-step-footer">

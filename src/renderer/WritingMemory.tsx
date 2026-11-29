@@ -48,7 +48,7 @@ export function WritingMemory({ view }: {view:'preferences'|'vocabulary'}) {
         <label>App<select className="select" aria-label="Rule app scope" value={app==='all'?'all':'specific'} onChange={event=>setApp(event.target.value==='all'?'all':'')}><option value="all">All apps</option><option value="specific">Specific app</option></select></label>
         {app!=='all'&&<label>App name<input className="input" aria-label="Rule app name" maxLength={100} value={app} onChange={event=>setApp(event.target.value)} placeholder="notepad" required /></label>}
         <label>Spoken language<select className="select" aria-label="Rule spoken language" value={language} onChange={event=>setLanguage(event.target.value)}><option value="all">All languages</option>{SPEECH_LANGUAGES.map(item=><option key={item.code} value={item.code}>{item.name}</option>)}</select></label>
-        <button className="btn btn-primary" disabled={busy||!rule.trim()}><Plus size={16}/>Save rule</button>
+        <button type="submit" className="btn btn-primary" disabled={busy||!rule.trim()}><Plus size={16}/>Save rule</button>
       </div>
       {app!=='all'&&<details className="settings-disclosure"><summary>How app matching works</summary><p className="muted">Use the app’s process name, such as notepad or slack. Browser names apply to every site in that browser.</p></details>}
     </form>}

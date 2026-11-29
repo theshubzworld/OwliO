@@ -10,7 +10,7 @@ type Catalogue = {
   speech: { online: boolean; error?: string; loaded_model?: string; cache_directory?: string; runtime?: { device?: string; compute_type?: string }; models?: SpeechModel[]; jobs?: Job[] };
   formatting: { online: boolean; error?: string; models?: { name: string }[] }; pulls: Job[];
 };
-export function LocalModels({ settings, onSettingsChange, section = 'both' }: { settings: any; onSettingsChange: (patch: any) => void; section?: 'speech' | 'formatting' | 'both' }) {
+export function LocalModels({ settings, onSettingsChange, onModelReset, section = 'both' }: { settings: any; onSettingsChange: (patch: any) => void; onModelReset?: (patch: any) => void; section?: 'speech' | 'formatting' | 'both' }) {
   const [catalogue, setCatalogue] = useState<Catalogue | null>(null);
   const [selected, setSelected] = useState(settings.localSttModel || 'base');
   const [formatting, setFormatting] = useState(settings.localLlmModel || 'llama3.2');
@@ -98,14 +98,14 @@ export function LocalModels({ settings, onSettingsChange, section = 'both' }: { 
     setBusy('delete'); setError(''); setMessage('');
     try {
       await (window as any).api.deleteSpeechModel(id);
-      setMessage('Model removed successfully.');
       if (settings.localSttModel === id) {
         setSelected('base');
-        onSettingsChange({ localSttModel: 'base' });
+        (onModelReset || onSettingsChange)({ localSttModel: 'base' });
       } else {
         setSelected(settings.localSttModel || 'base');
       }
-      await refresh(true);
+      await refresh(false);
+      if (mounted.current) setMessage('Model removed successfully.');
     } catch (error) {
       if (mounted.current) setError(error instanceof Error ? error.message : 'Could not remove this model.');
     } finally {

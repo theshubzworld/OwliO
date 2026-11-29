@@ -6,6 +6,7 @@ import { pathToFileURL } from 'url';
 import { supportsSpeechLanguage, languageName } from '../shared/speechLanguages';
 import type { WritingProvider } from '../shared/writingConfig';
 import type { BarDesign } from '../shared/barDesigns';
+import { DEFAULT_GROQ_SPEECH_MODEL, type GroqSpeechModel } from '../shared/speechModels';
 import { dictionaryItem, historyItem, learnedWord, list, meetingNote, record, snippetItem, text, validateSettings, writingPreference } from './validation';
 
 export interface SnippetItem {
@@ -18,6 +19,7 @@ export interface SnippetItem {
 export interface AppSettings {
   provider: 'groq' | 'local';
   groqApiKey: string;
+  groqSttModel: GroqSpeechModel;
   formattingProvider: 'auto' | 'basic' | 'gemini' | 'ai';
   writingProvider: WritingProvider;
   geminiApiKey: string;
@@ -38,6 +40,9 @@ export interface AppSettings {
   instructModeEnabled: boolean;
   minAudioDurationMs: number;
   microphoneDeviceId: string;
+  micNoiseSuppression: boolean;
+  micAutoGainControl: boolean;
+  micEchoCancellation: boolean;
   dictationLanguage: string; // Whisper language code, Hinglish, or automatic detection
   retainAudio: boolean;
   startWithWindows: boolean;
@@ -109,6 +114,7 @@ const DEFAULT_DATA: AppData = {
   settings: {
     provider: 'local',
     groqApiKey: '',
+    groqSttModel: DEFAULT_GROQ_SPEECH_MODEL,
     formattingProvider: 'basic',
     writingProvider: 'off',
     geminiApiKey: '',
@@ -129,6 +135,9 @@ const DEFAULT_DATA: AppData = {
     instructModeEnabled: false,
     minAudioDurationMs: 300,
     microphoneDeviceId: '',
+    micNoiseSuppression: true,
+    micAutoGainControl: true,
+    micEchoCancellation: true,
     dictationLanguage: 'en',
     retainAudio: true,
     startWithWindows: false,

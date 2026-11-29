@@ -137,7 +137,7 @@ export function AccountPrivacy({
     <div className="settings-page account-page">
       <div className="settings-page-heading">
         <span className="settings-eyebrow">Free app · Account optional</span>
-        <h1>Account &amp; privacy</h1>
+        <h1 className="page-title">Account &amp; privacy</h1>
         <p>
           Owlio works fully as a guest, with no account and no usage reporting. Sign in only if you want an account; accounts accept the Terms of Use and Privacy Notice, including basic usage reporting.
         </p>
@@ -423,7 +423,7 @@ export function AdminDashboard({ onBack }: { onBack: () => void }) {
     <div className="settings-page admin-page">
       <div className="settings-page-heading">
         <span className="settings-eyebrow">Owner dashboard</span>
-        <h1>Usage overview</h1>
+        <h1 className="page-title">Usage overview</h1>
         <p>
           Reporting installations are counted only after sign-in and terms acceptance. Counts are
           approximate and do not represent all downloads or unique people.

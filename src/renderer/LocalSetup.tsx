@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Download, Check, Mic, Settings2, ArrowRight, Cloud, Laptop, RefreshCw, FolderOpen, Trash2, Copy } from 'lucide-react';
 import { RUNTIME_PRESETS, SETUP_MODELS, recommendedPreset, type RuntimePreset, type SetupModel, type SetupAction, type SetupRequest, type LocalSetupStatus, type StorageTarget } from '../shared/localSetup';
+import { DEFAULT_GROQ_SPEECH_MODEL, GROQ_SPEECH_MODELS, type GroqSpeechModel } from '../shared/speechModels';
 import type { AppSettings } from '../main/store';
 import { AudioRecorder } from './audioRecorder';
 import owlioLogo from '../../assets/brand/owlio-logo.png';
@@ -167,7 +168,7 @@ export function LocalSetupPanel({onConnected,firstRun=false,onFinish,onOpenWizar
 
 export function FirstRunSetup({onChange,onDone,onAccount}:{onChange:(patch:Partial<AppSettings>)=>void;onDone:()=>void;onAccount?:()=>void}) {
   const [choice,setChoice]=useState<'welcome'|'local'|'cloud'>('welcome');
-  const [key,setKey]=useState(''),[error,setError]=useState(''),[saving,setSaving]=useState(false);
+  const [key,setKey]=useState(''),[groqModel,setGroqModel]=useState<GroqSpeechModel>(DEFAULT_GROQ_SPEECH_MODEL),[error,setError]=useState(''),[saving,setSaving]=useState(false);
   const complete=async(later=false)=>{
     setSaving(true);setError('');
     try{if(later)await api().cancelLocalSetup();const updated=await api().updateSettings({setupCompleted:true});onChange(updated);onDone();}
@@ -175,7 +176,7 @@ export function FirstRunSetup({onChange,onDone,onAccount}:{onChange:(patch:Parti
   };
   const cloud=async(event:React.FormEvent)=>{
     event.preventDefault();setSaving(true);setError('');
-    try{await api().cancelLocalSetup();const updated=await api().updateSettings({provider:'groq',groqApiKey:key.trim(),setupCompleted:true});setKey('');onChange(updated);onDone();}
+    try{await api().cancelLocalSetup();const updated=await api().updateSettings({provider:'groq',groqApiKey:key.trim(),groqSttModel:groqModel,setupCompleted:true});setKey('');onChange(updated);onDone();}
     catch(error){setError(error instanceof Error?error.message:'Could not save cloud setup.');}finally{setSaving(false);}
   };
   return <section className="first-run-setup" aria-label="Welcome to Owlio">
@@ -186,7 +187,9 @@ export function FirstRunSetup({onChange,onDone,onAccount}:{onChange:(patch:Parti
       <button type="button" className="setup-choice" onClick={()=>setChoice('cloud')}><Cloud size={28}/><strong>With a cloud provider</strong><span>Send audio to Groq. API key required.</span><b>Set up cloud speech →</b></button>
     </div>:choice==='local'?<><button type="button" className="btn btn-secondary setup-back" onClick={()=>setChoice('welcome')}>← Other setup options</button><LocalSetupPanel firstRun onConnected={onChange} onFinish={()=>{void complete();}}/></>:<form className="card setup-cloud" onSubmit={event=>{void cloud(event);}}>
       <button type="button" className="btn btn-secondary setup-back" onClick={()=>setChoice('welcome')}>← Other setup options</button><h3>Cloud speech recognition</h3><p className="muted">Audio is sent to your selected provider. Provider usage charges or limits may apply. Gemini is for text cleanup and is configured separately.</p>
-      <label>API key<input className="input" type="password" value={key} onChange={event=>setKey(event.target.value)} autoComplete="off" spellCheck={false} required placeholder="gsk_…"/></label><p className="muted">Saved with Windows encryption. Add or change your key later in Speech &amp; models.</p><button type="submit" className="btn btn-primary" disabled={saving||!key.trim()}>Save and continue<ArrowRight size={16}/></button>
+      <label>API key<input className="input" type="password" value={key} onChange={event=>setKey(event.target.value)} autoComplete="off" spellCheck={false} required placeholder="gsk_…"/></label>
+      <label>Whisper model<select id="setup-groq-model" className="select" value={groqModel} onChange={event=>setGroqModel(event.target.value as GroqSpeechModel)}>{GROQ_SPEECH_MODELS.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
+      <p className="muted">Saved with Windows encryption. Add or change your key later in Speech &amp; models.</p><button type="submit" className="btn btn-primary" disabled={saving||!key.trim()}>Save and continue<ArrowRight size={16}/></button>
     </form>}
     {error&&<p role="alert" className="shortcut-error">{error}</p>}
     <button type="button" className="btn btn-secondary setup-later" disabled={saving} onClick={()=>{void complete(true);}}><Settings2 size={16}/>Set up later</button>
