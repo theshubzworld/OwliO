@@ -39,45 +39,35 @@ import {
   ArrowRight,
   ArrowLeft,
   Home,
-  FlaskConical,
   Sun,
   Moon,
   Monitor,
+  Search,
+  Clock,
+  UserRound,
+  Keyboard,
 } from 'lucide-react';
 import { ShortcutSettings } from './ShortcutSettings';
 import { DEFAULT_GROQ_SPEECH_MODEL, GROQ_SPEECH_MODELS, groqSpeechModelLabel, speechModelLabel } from '../shared/speechModels';
-import { PrivacySettings } from './PrivacySettings';
 import { AccountPrivacy, AdminDashboard } from './AccountPrivacy';
 import { accountAccessError } from '../shared/accountAccess';
 import type { AccountStatus } from '../shared/cloud';
-import { LocalModels } from './LocalModels';
 import { AudioRecorder } from './audioRecorder';
 import { WritingMemory } from './WritingMemory';
 import { HistoryCorrection, canCorrect } from './HistoryCorrection';
 import { WritingSettings } from './WritingSettings';
 import { SPEECH_LANGUAGES, supportsSpeechLanguage, providerSupportsLanguage, selectSpeechModel, languageName, usesHindiConversion } from '../shared/speechLanguages';
 import { writingProvider } from '../shared/writingConfig';
-import { StyleSettings } from './StyleSettings';
 import { AppearanceSettings } from './AppearanceSettings';
-import { DictationFlow } from './DictationFlow';
 import { LocalSpeechSettings } from './LocalSpeechSettings';
-import { FirstRunSetup, LocalSetupPanel } from './LocalSetup';
-import { OwlAvatar } from './OwlAvatar';
-import { BAR_DESIGNS } from '../shared/barDesigns';
+import { FirstRunSetup } from './LocalSetup';
+import { BarAvatar } from './BarAvatar';
+import { normalizeBarDesign } from '../shared/barDesigns';
+import { KeycapCombo, SegmentedControl, SettingGroup, SettingRow, StatusPill, ToggleSwitch } from './ui';
 import owlioIcon from '../../assets/brand/owlio-icon.png';
 
-type DashboardTab = 'dictation' | 'words' | 'setup' | 'labs' | 'notetaker' | 'style' | 'settings' | 'models' | 'text' | 'account' | 'admin';
-const SETUP_PAGES: DashboardTab[] = ['models', 'text', 'style', 'settings', 'account', 'admin'];
-// Setup steps run in this order; each can also be opened directly.
-const SETUP_STEPS: { tab: DashboardTab; label: string; hint: string; section?: SettingsSection }[] = [
-  { tab: 'models', label: 'Speech', hint: 'Model and where it runs', section: 'speech' },
-  { tab: 'text', label: 'Text', hint: 'Cleanup and script', section: 'text' },
-  { tab: 'style', label: 'Style', hint: 'Tone and rules', section: 'style' },
-  { tab: 'settings', label: 'Shortcut', hint: 'Key, microphone and more', section: 'general' },
-  { tab: 'account', label: 'Account', hint: 'Guest or sign in' },
-];
-// Older links and tray actions may still name the retired pages.
-const TAB_ALIASES: Record<string, DashboardTab> = { dictionary: 'words', snippets: 'words', insights: 'dictation', scratchpad: 'dictation' };
+type DashboardTab = 'dictation' | 'words' | 'setup' | 'labs' | 'notetaker' | 'style' | 'settings' | 'models' | 'text' | 'appearance' | 'account' | 'admin';
+const TAB_ALIASES: Record<string, DashboardTab> = { dictionary: 'words', snippets: 'words', insights: 'dictation', scratchpad: 'dictation', setup: 'models', style: 'text', labs: 'notetaker' };
 type SettingsSection = 'speech' | 'text' | 'general' | 'style';
 const SETTINGS_FIELDS: Record<SettingsSection, string[]> = {
   speech: ['localSttModel', 'provider', 'groqApiKey', 'groqSttModel', 'localSttUrl', 'dictationLanguage'],
@@ -85,7 +75,7 @@ const SETTINGS_FIELDS: Record<SettingsSection, string[]> = {
   general: ['barDesign', 'microphoneDeviceId', 'micNoiseSuppression', 'micAutoGainControl', 'micEchoCancellation', 'hotkey', 'mode', 'retainAudio', 'startWithWindows'],
   style: ['writingStyle', 'geminiStructuredFormatting', 'contextAwarePunctuation', 'punctuationMode', 'autoLearnCorrections'],
 };
-const DASHBOARD_TABS: DashboardTab[] = ['dictation', 'words', 'setup', 'labs', 'notetaker', 'style', 'settings', 'models', 'text', 'account', 'admin'];
+const DASHBOARD_TABS: DashboardTab[] = ['dictation', 'words', 'setup', 'labs', 'notetaker', 'style', 'settings', 'models', 'text', 'appearance', 'account', 'admin'];
 
 export const DashboardApp: React.FC = () => {
   const [accountStatus,setAccountStatus]=useState<AccountStatus|null>(null);
@@ -99,9 +89,12 @@ export const DashboardApp: React.FC = () => {
     return()=>{mounted=false;unsubscribe?.();};
   },[]);
   const [activeTab, setActiveTab] = useState<DashboardTab>(() => {
-    const tab = new URLSearchParams(window.location.search).get('tab') as DashboardTab;
-    return DASHBOARD_TABS.includes(tab) ? tab : 'dictation';
+    const raw = new URLSearchParams(window.location.search).get('tab') as DashboardTab;
+    const mapped = TAB_ALIASES[raw] || raw;
+    return DASHBOARD_TABS.includes(mapped) ? mapped : 'dictation';
   });
+  const [dictMode, setDictMode] = useState<'spellings' | 'snippets'>('spellings');
+  const [selectedMeetingId, setSelectedMeetingId] = useState<string>('');
 
   // Audio input devices & mic diagnostic testing
   const [audioDevices, setAudioDevices] = useState<MediaDeviceInfo[]>([]);
@@ -249,17 +242,21 @@ export const DashboardApp: React.FC = () => {
     setSavedSettings((previous: any) => previous ? {...previous, ...patch} : previous);
   };
 
-  // Main sets nativeTheme from the saved choice, so the system color scheme reflects Auto, Light or Dark.
+  // Keep document theme immediately synced with the saved choice + OS scheme for Auto.
   useEffect(() => {
     const scheme = window.matchMedia('(prefers-color-scheme: dark)');
-    const apply = () => { document.documentElement.dataset.theme = scheme.matches ? 'dark' : 'light'; };
+    const apply = () => {
+      const mode = settings.theme === 'dark' || settings.theme === 'light'
+        ? settings.theme
+        : scheme.matches ? 'dark' : 'light';
+      document.documentElement.dataset.theme = mode;
+    };
     apply();
     scheme.addEventListener('change', apply);
     return () => {
       scheme.removeEventListener('change', apply);
-      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
     };
-  }, []);
+  }, [settings.theme]);
   const chooseTheme = (theme: 'system' | 'light' | 'dark') => {
     const previous = settings.theme;
     applySavedSettings({ theme });
@@ -304,6 +301,8 @@ export const DashboardApp: React.FC = () => {
       void testRecorderRef.current?.dispose();
       void meetingRecorderRef.current?.dispose();
       void qualityRecorderRef.current?.dispose();
+      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+      if (justSavedTimerRef.current) clearTimeout(justSavedTimerRef.current);
       if (qualityTimerRef.current) clearInterval(qualityTimerRef.current);
       if (qualityAudioPlayerRef.current) qualityAudioPlayerRef.current.pause();
       clearInterval(meetingTimerRef.current);
@@ -345,12 +344,49 @@ export const DashboardApp: React.FC = () => {
     }
   };
 
+  const [justSaved, setJustSaved] = useState(false);
+  const justSavedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const flashSaved = () => {
+    setJustSaved(true);
+    if (justSavedTimerRef.current) clearTimeout(justSavedTimerRef.current);
+    justSavedTimerRef.current = setTimeout(() => setJustSaved(false), 1800);
+  };
+
   const settingsSnapshot=useRef(settings);settingsSnapshot.current=settings;
+  const persistPatch = async (patch: Record<string, unknown>) => {
+    setSaving(true);
+    try {
+      setSaveError('');
+      const updated = await (window as any).api.updateSettings(patch);
+      const { startupError, ...saved } = updated || {};
+      if (startupError) setSaveError(`Windows startup could not be changed: ${startupError}`);
+      if (saved && Object.keys(saved).length) {
+        setSavedSettings(saved);
+        setSettings((previous: any) => ({
+          ...previous,
+          ...Object.fromEntries(Object.keys(patch).filter(key => previous[key] === patch[key]).map(key => [key, saved[key]])),
+        }));
+      } else {
+        applySavedSettings(patch);
+      }
+      flashSaved();
+    } catch (e) {
+      console.error(e);
+      setSaveError(e instanceof Error ? e.message : 'Settings could not be saved.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const chooseSpokenLanguage=async(language:string,provider=settings.provider)=>{
     const revision=++languageSelection.current;
     setLanguageModelNotice('');
     setSettings((previous:any)=>({...previous,provider,dictationLanguage:language}));
-    if(provider!=='local'){setChoosingLanguage(false);return;}
+    if(provider!=='local'){
+      setChoosingLanguage(false);
+      void persistPatch({ provider, dictationLanguage: language });
+      return;
+    }
     setChoosingLanguage(true);
     try {
       const catalogue=await Promise.race([(window as any).api.getLocalModels().catch(()=>null),new Promise(resolve=>setTimeout(()=>resolve(null),8000))]);
@@ -360,35 +396,33 @@ export const DashboardApp: React.FC = () => {
       const models=catalogue?.speech?.models || [];
       const choice=selectSpeechModel(language,latest.localSttModel,models);
       const name=models.find((model:{id:string;name:string})=>model.id===choice.model)?.name || (choice.model==='bodhan-flex'?'Bodhan Flex':`Whisper ${choice.model==='turbo'?'large v3 turbo':choice.model}`);
-      setLanguageModelNotice(`${choice.changed?'Selected':'Keeping'} ${name} for ${languageName(language)}. ${!catalogue?.speech?.online?'Check setup below; download status is unavailable.':choice.downloaded?'Save settings to apply.':'Download or set up the selected model below, then Save settings.'}`);
+      const patch: Record<string, unknown> = { provider, dictationLanguage: language };
+      if (choice.downloaded) {
+        patch.localSttModel = choice.model;
+        setLanguageModelNotice(choice.changed ? `Switched to ${name} for ${languageName(language)}.` : '');
+      } else if (catalogue?.speech?.online) {
+        setLanguageModelNotice(`Download ${name} under Speech model for ${languageName(language)}.`);
+      }
       setSettings((previous:any)=>previous.provider==='local'&&previous.dictationLanguage===language?{...previous,localSttModel:choice.model}:previous);
+      void persistPatch(patch);
     } finally {if(revision===languageSelection.current)setChoosingLanguage(false);}
   };
 
-  const handleSaveSettings = async (section: SettingsSection) => {
-    setSaving(true);
-    try {
-      setSaveError('');
-      const patch = Object.fromEntries(allSettingsFields.filter(key=>settings[key]!==savedSettings[key]).map(key => [key, settings[key]]));
-      const updated = await (window as any).api.updateSettings(patch);
-      const { startupError, ...saved } = updated;
-      setSaveError(startupError ? `Other settings were saved, but Windows startup could not be changed: ${startupError}` : '');
-      setSavedSettings(saved);
-      // Apply only fields that still match this save, preserving edits made while it was in flight.
-      setSettings((previous: any) => ({...previous, ...Object.fromEntries(Object.keys(patch).filter(key => previous[key] === patch[key]).map(key => [key, saved[key]]))}));
-    } catch (e) {
-      console.error(e);
-      setSaveError(e instanceof Error ? e.message : 'Settings could not be saved.');
-    } finally { setSaving(false); }
+  const saveSecretFields = (keys: string[]) => {
+    const patch = Object.fromEntries(keys.map((key) => [key, settings[key]]));
+    void persistPatch(patch);
   };
+  const secretDirty = (key: string) => Boolean(savedSettings && settings[key] !== savedSettings[key]);
 
-  const saveButton = (section: SettingsSection) => <div className="section-save">
-    {anySettingsDirty && <span className="unsaved-note" role="status">Unsaved changes</span>}
-    <button className="btn btn-primary" disabled={saving || choosingLanguage || !savedSettings || !anySettingsDirty} onClick={() => void handleSaveSettings(section)}>
-      {sectionSaved(section) ? <Check size={16}/> : <Sliders size={16}/>}
-      <span>{saving ? 'Saving…' : sectionSaved(section) ? 'Saved!' : 'Save settings'}</span>
-    </button>
-  </div>;
+  const savedStatusPill = () => (
+    <div className="section-save">
+      {saving ? (
+        <span className="saved-status-pill" role="status">Saving…</span>
+      ) : justSaved ? (
+        <span className="saved-status-pill active" role="status"><Check size={14}/><span>Saved</span></span>
+      ) : null}
+    </div>
+  );
 
   const micRecorderOptions = (overrides?: Partial<{ deviceId: string; noiseSuppression: boolean; autoGainControl: boolean; echoCancellation: boolean; allowSilence: boolean }>) => ({
     deviceId: overrides?.deviceId ?? settings.microphoneDeviceId,
@@ -818,947 +852,1109 @@ export const DashboardApp: React.FC = () => {
     : 'Speech model’s original script';
   const cleanupName = settings.formattingProvider==='basic'?'Basic punctuation':`Writing AI · ${writingProvider(settings)}`;
 
+  const selectedMeeting =
+    meetingNotes.find((m) => m.id === selectedMeetingId) ||
+    (currentMeetingSummary ? { id: '__live__', timestamp: Date.now(), title: 'Latest meeting', duration: meetingDuration, summary: currentMeetingSummary, actions: currentActionItems, transcript: '' } : null) ||
+    meetingNotes[0] ||
+    null;
+  const selectedMeetingActions: string[] = selectedMeeting?.actions || selectedMeeting?.actionItems || [];
+
+  const handleClearMeetings = async () => {
+    if (confirm('Clear all saved meeting notes?')) {
+      try {
+        await (window as any).api.clearMeetings();
+        setMeetingNotes([]);
+        setSelectedMeetingId('');
+        setCurrentMeetingSummary(null);
+        setCurrentActionItems([]);
+      } catch (e) {
+        setMeetingError(e instanceof Error ? e.message : 'Meetings could not be cleared.');
+      }
+    }
+  };
+
+  const activeCompanion = normalizeBarDesign(settings.barDesign);
+
   return (
     <div className="dashboard-layout">
-      {/* Workspace tools and configuration */}
-      <div className="sidebar" inert={settings.setupCompleted===false || accessLocked}>
+      {/* Single-Level Sidebar: Workspace + Settings */}
+      <aside className="sidebar" inert={settings.setupCompleted === false || accessLocked}>
         <div className="brand">
-          <div className="brand-icon"><img src={owlioIcon} alt="" width={32} height={32} /></div>
+          <div className="brand-icon">
+            <img src={owlioIcon} alt="" width={34} height={34} />
+          </div>
           <div>
             <div className="brand-title">Owlio</div>
-            <div style={{ fontSize: 'var(--text-xs)', color: 'var(--c-746f6b)' }}>Voice typing</div>
+            <div className="brand-subtitle">Voice workspace</div>
           </div>
         </div>
 
         <nav className="nav-menu" aria-label="Main navigation">
-          <button className={`nav-item ${activeTab === 'dictation' ? 'active' : ''}`} aria-current={activeTab === 'dictation' ? 'page' : undefined} onClick={() => setActiveTab('dictation')}><Home size={18}/><span>Home</span></button>
-          <button className={`nav-item ${activeTab === 'words' ? 'active' : ''}`} aria-current={activeTab === 'words' ? 'page' : undefined} onClick={() => setActiveTab('words')}><BookA size={18}/><span>Word book</span></button>
-          <button className={`nav-item ${activeTab === 'setup' || SETUP_PAGES.includes(activeTab) ? 'active' : ''}`} aria-current={activeTab === 'setup' || SETUP_PAGES.includes(activeTab) ? 'page' : undefined} onClick={() => setActiveTab('setup')}>
-            <SettingsIcon size={18}/><span>Setup</span>{(['speech', 'text', 'general', 'style'] as SettingsSection[]).some(sectionDirty) && <span className="draft-dot" aria-label="Unsaved setup changes"/>}
-          </button>
-          <button className={`nav-item ${activeTab === 'labs' ? 'active' : ''}`} aria-current={activeTab === 'labs' ? 'page' : undefined} onClick={() => setActiveTab('labs')}><FlaskConical size={18}/><span>Labs</span></button>
-          {settings.meetingNotesEnabled && <button className={`nav-item nav-sub-item ${activeTab === 'notetaker' ? 'active' : ''}`} aria-current={activeTab === 'notetaker' ? 'page' : undefined} onClick={() => setActiveTab('notetaker')}><Users size={16}/><span>Meeting notes</span></button>}
+          <div className="nav-section">
+            <div className="nav-group-label">Workspace</div>
+            <button
+              className={`nav-item${activeTab === 'dictation' ? ' active' : ''}`}
+              aria-current={activeTab === 'dictation' ? 'page' : undefined}
+              onClick={() => setActiveTab('dictation')}
+            >
+              <Home size={16} />
+              <span>Home</span>
+            </button>
+            <button
+              className={`nav-item${activeTab === 'words' ? ' active' : ''}`}
+              aria-current={activeTab === 'words' ? 'page' : undefined}
+              onClick={() => setActiveTab('words')}
+            >
+              <BookA size={16} />
+              <span>Dictionary</span>
+            </button>
+            <button
+              className={`nav-item${activeTab === 'notetaker' || activeTab === 'labs' ? ' active' : ''}`}
+              aria-current={activeTab === 'notetaker' || activeTab === 'labs' ? 'page' : undefined}
+              onClick={() => setActiveTab('notetaker')}
+            >
+              <Users size={16} />
+              <span>Meetings</span>
+            </button>
+          </div>
+
+          <div className="nav-section">
+            <div className="nav-group-label">Settings</div>
+            <button
+              className={`nav-item${activeTab === 'models' || activeTab === 'setup' ? ' active' : ''}`}
+              aria-current={activeTab === 'models' || activeTab === 'setup' ? 'page' : undefined}
+              onClick={() => setActiveTab('models')}
+            >
+              <Cpu size={16} />
+              <span>Voice &amp; Models</span>
+            </button>
+            <button
+              className={`nav-item${activeTab === 'text' || activeTab === 'style' ? ' active' : ''}`}
+              aria-current={activeTab === 'text' || activeTab === 'style' ? 'page' : undefined}
+              onClick={() => setActiveTab('text')}
+            >
+              <Sparkles size={16} />
+              <span>Writing &amp; Tone</span>
+            </button>
+            <button
+              className={`nav-item${activeTab === 'settings' ? ' active' : ''}`}
+              aria-current={activeTab === 'settings' ? 'page' : undefined}
+              onClick={() => setActiveTab('settings')}
+            >
+              <Keyboard size={16} />
+              <span>Shortcut &amp; Mic</span>
+            </button>
+            <button
+              className={`nav-item${activeTab === 'appearance' ? ' active' : ''}`}
+              aria-current={activeTab === 'appearance' ? 'page' : undefined}
+              onClick={() => setActiveTab('appearance')}
+            >
+              <Palette size={16} />
+              <span>Appearance</span>
+            </button>
+            <button
+              className={`nav-item${activeTab === 'account' || activeTab === 'admin' ? ' active' : ''}`}
+              aria-current={activeTab === 'account' || activeTab === 'admin' ? 'page' : undefined}
+              onClick={() => setActiveTab('account')}
+            >
+              <UserRound size={16} />
+              <span>Account</span>
+            </button>
+          </div>
         </nav>
 
-        <div style={{ marginTop: 'auto', padding: '12px 8px' }}>
+        <div className="sidebar-footer">
           <div className="theme-switch" role="radiogroup" aria-label="Theme">
-            {([['system', 'Auto', Monitor], ['light', 'Light', Sun], ['dark', 'Dark', Moon]] as const).map(([value, label, Icon]) =>
-              <button key={value} type="button" role="radio" aria-checked={(settings.theme || 'system') === value} className={(settings.theme || 'system') === value ? 'active' : ''} onClick={() => chooseTheme(value)}>
-                <Icon size={14} aria-hidden="true" /><span>{label}</span>
-              </button>)}
+            {([['system', 'Auto', Monitor], ['light', 'Light', Sun], ['dark', 'Dark', Moon]] as const).map(([value, label, Icon]) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={(settings.theme || 'system') === value}
+                className={(settings.theme || 'system') === value ? 'active' : ''}
+                onClick={() => chooseTheme(value)}
+              >
+                <Icon size={13} aria-hidden="true" />
+                <span>{label}</span>
+              </button>
+            ))}
           </div>
           <button
             className="btn btn-secondary"
-            style={{ width: '100%', justifyContent: 'center' }}
+            style={{ width: '100%' }}
             onClick={() => void (window as any).api.showFloatingBar().catch((error: Error) => setSaveError(error.message))}
           >
-            <Mic size={16} />
+            <Mic size={15} />
             <span>Show floating bar</span>
           </button>
         </div>
-      </div>
+      </aside>
 
-      {/* Main Content Area */}
-      <div className="main-content">
-        {accessLocked?<AccountPrivacy onContinue={()=>setActiveTab('dictation')} onAdmin={()=>{}}/>:settings.setupCompleted===false && activeTab!=='account' && activeTab!=='admin'?<FirstRunSetup onChange={applySavedSettings} onDone={()=>setActiveTab('models')} onAccount={()=>setActiveTab('account')}/>:<>
-        {settings.setupCompleted !== false && (activeTab === 'setup' || SETUP_PAGES.includes(activeTab)) && <nav className="setup-steps" aria-label="Setup steps">
-          {SETUP_STEPS.map((step, index) => {
-            const current = activeTab === step.tab || (activeTab === 'admin' && step.tab === 'account');
-            return <button key={step.tab} className={`setup-step${current ? ' current' : ''}`} aria-current={current ? 'step' : undefined} onClick={() => setActiveTab(step.tab)}>
-              <span className="setup-step-name">{index + 1}. {step.label}{step.section && sectionDirty(step.section) && <span className="draft-dot" aria-label="Unsaved changes"/>}</span>
-              <span className="setup-step-hint">{step.hint}</span>
-            </button>;
-          })}
-        </nav>}
-        {activeTab==='account' && <AccountPrivacy onContinue={()=>setActiveTab('dictation')} onAdmin={()=>setActiveTab('admin')}/>}
-        {activeTab==='admin' && <AdminDashboard onBack={()=>setActiveTab('account')}/>}
-        {saveError && (
-          <div className="card" role="alert" style={{ borderColor: 'rgba(239, 68, 68, 0.45)', color: 'var(--c-b14848)', marginBottom: '16px' }}>
-            {saveError}
-          </div>
-        )}
-        {/* ================= DICTATION TAB ================= */}
-        {activeTab === 'dictation' && (
-          <section className="dictation-page" aria-label="Dictation dashboard">
-              <div className="header-row">
-                <div>
-                  <h1 className="page-title">Home</h1>
+      {/* Main Content Canvas */}
+      <main className="main-content">
+        {accessLocked ? (
+          <AccountPrivacy onContinue={() => setActiveTab('dictation')} onAdmin={() => {}} />
+        ) : settings.setupCompleted === false && activeTab !== 'account' && activeTab !== 'admin' ? (
+          <FirstRunSetup onChange={applySavedSettings} onDone={() => setActiveTab('models')} onAccount={() => setActiveTab('account')} />
+        ) : (
+          <>
+            {saveError && (
+              <div className="v2-page v2-page-settings" style={{ marginBottom: '16px' }}>
+                <div className="v2-alert v2-alert-danger" role="alert">
+                  <span>{saveError}</span>
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => setSaveError('')}>Dismiss</button>
                 </div>
               </div>
+            )}
 
-            <div className="dictation-layout">
-            <div className="dictation-feed" role="region" aria-label="Dictation history" tabIndex={0}>
-              {lastFailure && (
-                <div className="recovery-notice" role="status">
-                  <strong>Last dictation issue · {new Date(lastFailure.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</strong>
-                  <p>{lastFailure.errorMessage}</p>
-                  <span>Transcribed words that could not be inserted are kept in the history below. Copy them and paste into your text field.</span>
-                </div>
-              )}
-              <div className="owl-status" role="status">
-                <div className="owl-status-avatar"><OwlAvatar state="idle" awake /></div>
-                <div className="owl-status-text">
-                  <h2>Ready when you are</h2>
-                  <p>{settings.mode === 'toggle' ? 'Press' : 'Hold'} <kbd>{settings.hotkey}</kbd> to dictate · {languageName(settings.dictationLanguage)} · {settings.provider === 'local' ? 'Speech on this computer' : 'Cloud speech'}{settings.formattingProvider !== 'basic' && writingProvider(settings) === 'gemini' ? ' · Gemini cleanup' : ''}</p>
-                </div>
-                <span className="owl-status-badge">Ready</span>
-              </div>
-              <p className="home-stats"><span><strong>{weekWords.toLocaleString()}</strong> words this week</span><span><strong>{hoursSaved >= 1 ? `${hoursSaved.toFixed(1)} h` : `${Math.round(hoursSaved * 60)} min`}</strong> saved</span><span><strong>{streak}</strong>-day streak</span>{averageWpm > 0 && <span><strong>{averageWpm}</strong> WPM</span>}</p>
-
-              <div className="history-toolbar" role="group" aria-label="History controls">
-                <input
-                  type="search"
-                  className="input"
-                  aria-label="Search dictation history"
-                  placeholder="Search past dictations or apps..."
-                  value={searchHistory}
-                  onChange={(e) => setSearchHistory(e.target.value)}
-                />
-                {history.length > 0 && <button className="btn btn-danger" onClick={handleClearHistory}>
-                  <Trash2 size={16}/><span>Clear history</span>
-                </button>}
-              </div>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                {filteredHistory.length === 0 ? (
-                  <div className="card" style={{ textAlign: 'center', padding: '40px', color: 'var(--c-746f6b)' }}>
-                    <Mic size={32} style={{ margin: '0 auto 12px auto', opacity: 0.5 }} />
-                    <p>
-                      No dictations yet. Hold your hotkey (<strong>{settings.hotkey}</strong>) and speak into your headset!
-                    </p>
+            {/* ================= HOME WORKSPACE ================= */}
+            {activeTab === 'dictation' && (
+              <section className="v2-page v2-page-home dictation-page" aria-label="Home">
+                {/* Owl Hero Strip */}
+                <div className="home-hero owl-status" role="status">
+                  <div className="home-hero-left">
+                    <div className="home-owl-orb">
+                      <BarAvatar design={activeCompanion} state="idle" awake />
+                    </div>
+                    <div className="home-hero-copy">
+                      <h1>Ready to dictate</h1>
+                      <div className="home-hero-sub">
+                        <span>{settings.mode === 'toggle' ? 'Press' : 'Hold'}</span>
+                        <KeycapCombo shortcut={settings.hotkey} size="sm" />
+                        <span>anywhere on Windows</span>
+                      </div>
+                    </div>
                   </div>
-                ) : (
-                  historyGroups.map(group => <section key={group.label} className="history-day" aria-label={group.label}><h3 className="history-day-label">{group.label}</h3>{group.items.map((item) => (
-                    <div key={item.id} className={`history-item${playingId === item.id ? ' playing' : ''}`}>
-                      <div className="history-meta">
-                        <span className="app-badge">{item.processName || 'Window'}</span>
-                        {item.isInstruct && (
-                          <span className="app-badge rewrite-badge">
-                            Rewrite
-                          </span>
-                        )}
-                        <span>{new Date(item.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                  <div className="home-hero-pills">
+                    {settings.provider === 'groq' && !settings.groqApiKey?.trim() ? (
+                      <StatusPill tone="warn" label="Add Groq key" onClick={() => setActiveTab('models')} />
+                    ) : (
+                      <StatusPill tone="ready" label="Ready" pulse />
+                    )}
+                    <StatusPill tone="accent" label={speechModelName} onClick={() => setActiveTab('models')} />
+                    <StatusPill tone="muted" label={languageName(settings.dictationLanguage)} onClick={() => setActiveTab('models')} />
+                    <StatusPill tone="muted" label={cleanupName} onClick={() => setActiveTab('text')} />
+                  </div>
+                </div>
 
-                        <div style={{ marginLeft: 'auto', display: 'flex', gap: '4px' }}>
-                          {item.deliveryStatus === 'failed' && item.audioUrl && <button className="btn btn-secondary" disabled={Boolean(recoveringId)} onClick={async () => {
-                            setRecoveringId(item.id);
-                            try { await (window as any).api.recoverDictation(item.id); flashCopied(item.id); }
-                            catch (error) { setSaveError(error instanceof Error ? error.message : 'Could not recover this recording.'); }
-                            finally { setRecoveringId(''); }
-                          }}>{recoveringId === item.id ? 'Recovering…' : 'Transcribe again'}</button>}
-                          {item.audioUrl && (
+                {/* 4 Uniform KPI Tiles */}
+                <div className="home-kpi-strip home-stats" aria-label="Dictation stats">
+                  <div className="home-kpi-tile">
+                    <div className="home-kpi-tile-top">
+                      <span>words this week</span>
+                      <Type size={14} />
+                    </div>
+                    <strong>{weekWords.toLocaleString()}</strong>
+                  </div>
+                  <div className="home-kpi-tile">
+                    <div className="home-kpi-tile-top">
+                      <span>time saved</span>
+                      <Clock size={14} />
+                    </div>
+                    <strong>{hoursSaved >= 1 ? `${hoursSaved.toFixed(1)} h` : `${Math.round(hoursSaved * 60)} min`}</strong>
+                  </div>
+                  <div className="home-kpi-tile">
+                    <div className="home-kpi-tile-top">
+                      <span>day streak</span>
+                      <Flame size={14} />
+                    </div>
+                    <strong>{streak}</strong>
+                  </div>
+                  <div className="home-kpi-tile">
+                    <div className="home-kpi-tile-top">
+                      <span>avg. WPM</span>
+                      <Zap size={14} />
+                    </div>
+                    <strong>{averageWpm > 0 ? averageWpm : '—'}</strong>
+                  </div>
+                </div>
+
+                {lastFailure && (
+                  <div className="v2-alert v2-alert-warn" role="status">
+                    <div>
+                      <strong>Last dictation issue · {new Date(lastFailure.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</strong>
+                      <div>{lastFailure.errorMessage}</div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Unified Dictation Timeline */}
+                <div className="v2-panel dictation-feed" role="region" aria-label="Dictation history" tabIndex={0}>
+                  <div className="history-panel-head history-toolbar" role="group" aria-label="History controls">
+                    <div className="history-search-wrap">
+                      <Search size={15} />
+                      <input
+                        type="search"
+                        className="input"
+                        aria-label="Search dictation history"
+                        placeholder="Search dictations or apps…"
+                        value={searchHistory}
+                        onChange={(e) => setSearchHistory(e.target.value)}
+                      />
+                    </div>
+                    {history.length > 0 && (
+                      <button className="btn btn-danger btn-sm" onClick={handleClearHistory}>
+                        <Trash2 size={14} />
+                        <span>Clear history</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {filteredHistory.length === 0 ? (
+                    <div className="history-empty">
+                      <Mic size={28} style={{ opacity: 0.45 }} />
+                      <p>No dictations yet. {settings.mode === 'toggle' ? 'Press' : 'Hold'} <KeycapCombo shortcut={settings.hotkey} size="sm" /> and start speaking.</p>
+                    </div>
+                  ) : (
+                    historyGroups.map((group) => (
+                      <section key={group.label} className="history-day" aria-label={group.label}>
+                        <div className="history-day-header">{group.label}</div>
+                        {group.items.map((item) => (
+                          <div key={item.id} className={`history-item${playingId === item.id ? ' playing' : ''}`}>
+                            <div className="history-meta">
+                              <span className="app-badge">{item.processName || 'Window'}</span>
+                              {item.isInstruct && <span className="app-badge rewrite-badge">Rewrite</span>}
+                              <span>{new Date(item.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+
+                              <div className="history-actions">
+                                {item.deliveryStatus === 'failed' && item.audioUrl && (
+                                  <button
+                                    className="btn btn-secondary btn-sm"
+                                    disabled={Boolean(recoveringId)}
+                                    onClick={async () => {
+                                      setRecoveringId(item.id);
+                                      try { await (window as any).api.recoverDictation(item.id); flashCopied(item.id); }
+                                      catch (error) { setSaveError(error instanceof Error ? error.message : 'Could not recover this recording.'); }
+                                      finally { setRecoveringId(''); }
+                                    }}
+                                  >
+                                    {recoveringId === item.id ? 'Recovering…' : 'Retry'}
+                                  </button>
+                                )}
+                                {item.audioUrl && (
+                                  <button className="btn btn-secondary btn-sm" onClick={() => handlePlayAudio(item.audioUrl, item.id)}>
+                                    {playingId === item.id ? <Pause size={13} /> : <Play size={13} />}
+                                    <span>{playingId === item.id ? 'Pause' : 'Play'}</span>
+                                  </button>
+                                )}
+                                {canCorrect(item) && (
+                                  <button className="btn btn-secondary btn-sm" aria-expanded={correctingId === item.id} onClick={() => setCorrectingId(correctingId === item.id ? '' : item.id)}>
+                                    Correct
+                                  </button>
+                                )}
+                                <button className="btn btn-secondary btn-sm" onClick={() => handleCopyHistory(item.editedText || item.formattedText, item.id)}>
+                                  {copiedId === item.id ? <Check size={13} /> : <Copy size={13} />}
+                                  <span>{copiedId === item.id ? 'Copied' : 'Copy'}</span>
+                                </button>
+                              </div>
+                            </div>
+
+                            {item.deliveryStatus === 'failed' && (
+                              <p className="delivery-error">
+                                <strong>Not inserted.</strong> {item.errorMessage}
+                              </p>
+                            )}
+                            {item.deliveryStatus === 'processing' && <p className="muted" role="status">Processing…</p>}
+                            <div className="history-text">{item.editedText || item.formattedText || 'No transcript yet.'}</div>
+                            {item.editedText && <p className="muted" style={{ fontSize: 'var(--text-xs)' }}>Corrected · Original preserved</p>}
+                            <HistoryCorrection item={item} open={correctingId === item.id} onOpenChange={(open) => setCorrectingId(open ? item.id : '')} />
+                            {item.warning && <p className="muted" style={{ fontSize: 'var(--text-xs)' }}>{item.warning}</p>}
+                          </div>
+                        ))}
+                      </section>
+                    ))
+                  )}
+                </div>
+              </section>
+            )}
+
+            {/* ================= DICTIONARY WORKSPACE ================= */}
+            {activeTab === 'words' && (
+              <section className="v2-page v2-page-dictionary" aria-label="Dictionary">
+                <div className="v2-page-header">
+                  <div>
+                    <h1 className="page-title">Dictionary</h1>
+                    <p className="page-description">Custom spellings Owlio fixes and voice snippets it expands.</p>
+                  </div>
+                  <SegmentedControl<'spellings' | 'snippets'>
+                    ariaLabel="Dictionary section"
+                    value={dictMode}
+                    onChange={setDictMode}
+                    options={[
+                      { value: 'spellings', label: `Spellings (${dictionary.length})` },
+                      { value: 'snippets', label: `Snippets (${snippets.length})` },
+                    ]}
+                  />
+                </div>
+
+                {dictMode === 'spellings' ? (
+                  <>
+                    <WritingMemory view="vocabulary" />
+                    <SettingGroup title="Add custom spelling">
+                      <form
+                        className="dict-add-form"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          void handleAddDictionaryItem();
+                        }}
+                      >
+                        <input
+                          type="text"
+                          className="input"
+                          aria-label="Spoken word or phrase"
+                          placeholder="When you say (e.g. k8s)"
+                          value={newFrom}
+                          onChange={(e) => setNewFrom(e.target.value)}
+                        />
+                        <input
+                          type="text"
+                          className="input"
+                          aria-label="Replacement spelling"
+                          placeholder="Replace with (e.g. Kubernetes)"
+                          value={newTo}
+                          onChange={(e) => setNewTo(e.target.value)}
+                        />
+                        <button type="submit" className="btn btn-primary" disabled={!newFrom.trim() || !newTo.trim()}>
+                          <Plus size={15} />
+                          <span>Add</span>
+                        </button>
+                      </form>
+                    </SettingGroup>
+
+                    <SettingGroup title="Saved spellings">
+                      {dictionary.length === 0 ? (
+                        <div className="v2-row"><p className="muted">No custom spellings yet. Add names, product terms, or acronyms above.</p></div>
+                      ) : (
+                        dictionary.map((item) => (
+                          <div key={item.id} className="dict-row">
+                            <div className="dict-pair">
+                              <span className="dict-code">{item.from}</span>
+                              <span className="muted">→</span>
+                              <span className="dict-code target">{item.to}</span>
+                            </div>
                             <button
-                              className="btn btn-secondary"
-                              style={{ padding: '4px 8px', fontSize: 'var(--text-xs)' }}
-                              onClick={() => handlePlayAudio(item.audioUrl, item.id)}
+                              type="button"
+                              className="btn btn-ghost btn-sm"
+                              aria-label={`Delete replacement ${item.from}`}
+                              onClick={() => handleDeleteDictionaryItem(item.id)}
                             >
-                              {playingId === item.id ? <Pause size={14} style={{ color: 'var(--c-396f68)' }} /> : <Play size={14} style={{ color: 'var(--c-76608c)' }} />}
-                              <span>{playingId === item.id ? 'Pause' : 'Play Audio'}</span>
+                              <Trash2 size={14} />
                             </button>
-                          )}
-                          {canCorrect(item) && <button className="btn btn-secondary" aria-expanded={correctingId === item.id} onClick={() => setCorrectingId(correctingId === item.id ? '' : item.id)}><span>Correct</span></button>}
-                          <button
-                            className="btn btn-secondary"
-                            style={{ padding: '4px 8px', fontSize: 'var(--text-xs)' }}
-                            onClick={() => handleCopyHistory(item.editedText || item.formattedText, item.id)}
-                          >
-                            {copiedId === item.id ? <Check size={14} style={{ color: 'var(--c-36754c)' }} /> : <Copy size={14} />}
-                            <span>{copiedId === item.id ? 'Copied' : 'Copy'}</span>
+                          </div>
+                        ))
+                      )}
+                    </SettingGroup>
+                  </>
+                ) : (
+                  <>
+                    <SettingGroup title="New voice snippet">
+                      <form
+                        className="dict-snippet-form"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          void handleAddSnippet();
+                        }}
+                      >
+                        <div className="dict-snippet-top">
+                          <input
+                            type="text"
+                            className="input"
+                            aria-label="Shortcut trigger phrase"
+                            placeholder="Trigger phrase (e.g. ;intro)"
+                            value={newSnippetTrigger}
+                            onChange={(e) => setNewSnippetTrigger(e.target.value)}
+                          />
+                          <input
+                            type="text"
+                            className="input"
+                            aria-label="Shortcut description"
+                            placeholder="Short label (optional)"
+                            value={newSnippetDesc}
+                            onChange={(e) => setNewSnippetDesc(e.target.value)}
+                          />
+                        </div>
+                        <textarea
+                          className="input"
+                          aria-label="Expanded shortcut text"
+                          style={{ height: '84px', resize: 'vertical' }}
+                          placeholder="Full text to paste when you say the trigger phrase…"
+                          value={newSnippetText}
+                          onChange={(e) => setNewSnippetText(e.target.value)}
+                        />
+                        <div>
+                          <button type="submit" className="btn btn-primary" disabled={!newSnippetTrigger.trim() || !newSnippetText.trim()}>
+                            <Plus size={15} />
+                            <span>Add snippet</span>
                           </button>
                         </div>
-                      </div>
-                      {item.deliveryStatus === 'failed' && <p className="delivery-error"><strong>Not inserted.</strong> {item.errorMessage} {item.formattedText ? 'Use Copy to recover your words.' : 'Use Transcribe again when audio is available.'}</p>}
-                      {item.deliveryStatus === 'processing' && <p className="muted" role="status">Processing recording…</p>}
-                      <div className="history-text">{item.editedText || item.formattedText || 'No transcript yet. Use Transcribe again if audio is available.'}</div>
-                      {item.editedText && <p className="muted">Corrected version · Original dictation is retained.</p>}
-                      <HistoryCorrection item={item} open={correctingId === item.id} onOpenChange={open => setCorrectingId(open ? item.id : '')}/>
-                      {item.warning && <p className="muted">{item.warning}</p>}
-                    </div>
-                  ))}</section>)
-                )}
-              </div>
-            </div>
+                      </form>
+                    </SettingGroup>
 
-            </div>
-          </section>
-        )}
-
-        {/* ================= NOTETAKER TAB ================= */}
-        {activeTab === 'notetaker' && (
-          <>
-            <div className="header-row">
-              <div>
-                <h1 className="page-title">Meeting Notetaker</h1>
-                <p style={{ color: 'var(--c-746f6b)', fontSize: 'var(--text-md)', marginTop: '4px' }}>
-                  Records your microphone for up to two hours. Voices heard only through headphones are not captured. Turn on recording retention to retry unfinished recordings.
-                </p>
-              </div>
-              {!isMeetingRecording ? (
-                <button className="btn btn-primary" disabled={isMeetingStarting || isSummarizing} onClick={startMeetingRecording}>
-                  <Play size={16} />
-                  <span>{isMeetingStarting ? 'Starting microphone…' : 'Start recording'}</span>
-                </button>
-              ) : (
-                <button className="btn btn-danger" onClick={stopMeetingRecording}>
-                  <Square size={16} />
-                  <span>Stop recording</span>
-                </button>
-              )}
-            </div>
-
-            {writingProvider(settings)==='off'&&<p className="muted">Meetings save a transcript. Connect Writing AI in Text output to add summaries.</p>}
-            {meetingError && <p className="delivery-error" role="alert">{meetingError}</p>}
-            {meetingRecoveries.length > 0 && <section className="card" aria-label="Unfinished meeting recordings">
-              <h3>Unfinished recordings</h3><p className="muted">Retry uses completed transcription chunks. Discard removes the saved recording.</p>
-              {meetingRecoveries.map(entry => <div key={entry.id} className="model-actions">
-                <span>{new Date(entry.createdAt).toLocaleString()} · {formatMeetingTime(Math.round(entry.seconds))}</span>
-                <button className="btn btn-secondary" disabled={isSummarizing || isMeetingRecording || isMeetingStarting} onClick={() => void recoverMeeting(entry.id)}>Retry meeting</button>
-                <button className="btn btn-secondary" disabled={isSummarizing || isMeetingRecording || isMeetingStarting} onClick={async () => {
-                  try { await (window as any).api.discardMeetingCapture(entry.id); await refreshMeetingRecoveries(); }
-                  catch (error) { setMeetingError(error instanceof Error ? error.message : 'Could not discard this recording.'); }
-                }}>Discard</button>
-              </div>)}
-            </section>}
-
-            {isMeetingRecording && (
-              <div
-                className="card"
-                style={{
-                  border: '1px solid rgba(239, 68, 68, 0.4)',
-                  borderRadius: 'var(--radius-md)',
-                  padding: '16px 20px',
-                  background: 'rgba(239, 68, 68, 0.05)',
-                  display: 'flex',
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-                  <div
-                    style={{
-                      width: '14px',
-                      height: '14px',
-                      borderRadius: '50%',
-                      background: 'var(--c-ef4444)',
-                      animation: 'pulse 1s infinite',
-                    }}
-                  />
-                  <div>
-                    <h4 style={{ fontWeight: 600 }}>Meeting Recording in Progress</h4>
-                    <p style={{ fontSize: 'var(--text-sm)', color: 'var(--c-746f6b)' }}>Capturing microphone audio · two-hour limit</p>
-                  </div>
-                </div>
-                <div style={{ fontSize: 'var(--text-xl)', fontWeight: 700, fontFamily: 'monospace', color: 'var(--c-ef4444)' }}>
-                  {formatMeetingTime(meetingDuration)}
-                </div>
-              </div>
-            )}
-
-            {isSummarizing && (
-              <div className="card" style={{ textAlign: 'center', padding: '32px' }}>
-                <p style={{ color: 'var(--c-76608c)' }}>Processing meeting audio and extracting action items...</p>
-                <button className="btn btn-secondary" onClick={() => void (window as any).api.cancelMeetingProcessing().catch((error: Error) => setMeetingError(error.message))}>Cancel processing</button>
-              </div>
-            )}
-
-            {currentMeetingSummary && (
-              <div className="card" style={{ borderColor: 'rgba(99, 102, 241, 0.3)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <FileText size={18} style={{ color: 'var(--c-76608c)' }} />
-                  <h3 style={{ fontSize: 'var(--text-lg)', fontWeight: 600 }}>Latest Meeting Summary</h3>
-                </div>
-                <p style={{ fontSize: 'var(--text-md)', lineHeight: 1.6, color: 'var(--c-292627)', marginTop: '8px' }}>
-                  {currentMeetingSummary}
-                </p>
-
-                {currentActionItems.length > 0 && (
-                  <div style={{ marginTop: '16px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-                      <CheckSquare size={16} style={{ color: 'var(--c-36754c)' }} />
-                      <span style={{ fontSize: 'var(--text-md)', fontWeight: 600 }}>Action Items / Todos</span>
-                    </div>
-                    <ul style={{ listStyleType: 'disc', paddingLeft: '20px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                      {currentActionItems.map((action, i) => (
-                        <li key={i} style={{ fontSize: 'var(--text-sm)', color: 'var(--c-514c4d)' }}>
-                          {action}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </div>
-            )}
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '16px' }}>
-              {meetingNotes.map((note) => (
-                <div key={note.id} className="card">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <h4 style={{ fontWeight: 600 }}>{note.title}</h4>
-                    <span className="app-badge">{formatMeetingTime(note.duration)}</span>
-                  </div>
-                  <p style={{ fontSize: 'var(--text-sm)', color: 'var(--c-746f6b)', marginTop: '4px' }}>{note.summary}</p>
-                  {note.warning && <p className="delivery-error">{note.warning}</p>}
-                  <details><summary>Transcript</summary><p style={{whiteSpace:'pre-wrap'}}>{note.transcript}</p></details>
-                </div>
-              ))}
-            </div>
-          </>
-        )}
-
-        {/* ================= WORD BOOK ================= */}
-        {activeTab === 'words' && (
-          <>
-            <div className="header-row">
-              <div>
-                <h1 className="page-title">Word book</h1>
-                <p style={{ color: 'var(--c-746f6b)', fontSize: 'var(--text-md)', marginTop: '4px' }}>
-                  Spellings Owlio should get right, and shortcuts it expands.
-                </p>
-              </div>
-            </div>
-            <div className="header-row word-book-section">
-              <div>
-                <h2 className="section-title">Spellings</h2>
-              </div>
-            </div>
-
-            <WritingMemory view="vocabulary"/>
-            <div className="card">
-              <h3 style={{ fontSize: 'var(--text-lg)', fontWeight: 600 }}>Add word or replacement</h3>
-              <form style={{ display: 'flex', gap: '12px', marginTop: '8px' }} onSubmit={(e) => { e.preventDefault(); void handleAddDictionaryItem(); }}>
-                <input
-                  type="text"
-                  className="input"
-                  aria-label="Spoken word or phrase"
-                  placeholder="When you say (e.g. 'k8s')..."
-                  value={newFrom}
-                  onChange={(e) => setNewFrom(e.target.value)}
-                />
-                <input
-                  type="text"
-                  className="input"
-                  aria-label="Replacement spelling"
-                  placeholder="Replace with (e.g. 'Kubernetes')..."
-                  value={newTo}
-                  onChange={(e) => setNewTo(e.target.value)}
-                />
-                <button type="submit" className="btn btn-primary">
-                  <Plus size={16} />
-                  <span>Add</span>
-                </button>
-              </form>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              {dictionary.map((item) => (
-                <div
-                  key={item.id}
-                  className="history-item"
-                  style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0, flexWrap: 'wrap', overflowWrap: 'anywhere' }}>
-                    <span style={{ color: 'var(--c-746f6b)', fontFamily: 'monospace' }}>"{item.from}"</span>
-                    <span style={{ color: 'var(--c-746f6b)' }}>→</span>
-                    <span style={{ color: 'var(--c-76608c)', fontWeight: 600, fontFamily: 'monospace' }}>"{item.to}"</span>
-                  </div>
-                  <button type="button" className="btn btn-secondary" style={{ padding: '4px', flexShrink: 0 }} aria-label={`Delete replacement ${item.from}`} title={`Delete replacement ${item.from}`} onClick={() => handleDeleteDictionaryItem(item.id)}>
-                    <Trash2 size={14} style={{ color: 'var(--c-b14848)' }} />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </>
-        )}
-
-        {/* ================= WORD BOOK SHORTCUTS ================= */}
-        {activeTab === 'words' && (
-          <>
-            <div className="header-row">
-              <div>
-                <h2 className="section-title">Shortcuts</h2>
-                <p style={{ color: 'var(--c-746f6b)', fontSize: 'var(--text-md)', marginTop: '4px' }}>
-                  Say a trigger phrase and Owlio types the full text.
-                </p>
-              </div>
-            </div>
-
-            <form className="card" onSubmit={(e) => { e.preventDefault(); void handleAddSnippet(); }}>
-              <h3 style={{ fontSize: 'var(--text-lg)', fontWeight: 600 }}>Add shortcut</h3>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginTop: '8px' }}>
-                <input
-                  type="text"
-                  className="input"
-                  aria-label="Shortcut trigger phrase"
-                  placeholder="Trigger phrase (e.g. ';intro')"
-                  value={newSnippetTrigger}
-                  onChange={(e) => setNewSnippetTrigger(e.target.value)}
-                />
-                <input
-                  type="text"
-                  className="input"
-                  aria-label="Shortcut description"
-                  placeholder="Description (optional)"
-                  value={newSnippetDesc}
-                  onChange={(e) => setNewSnippetDesc(e.target.value)}
-                />
-              </div>
-              <textarea
-                className="input"
-                aria-label="Expanded shortcut text"
-                style={{ marginTop: '8px', height: '80px', resize: 'vertical' }}
-                placeholder="Expanded template text..."
-                value={newSnippetText}
-                onChange={(e) => setNewSnippetText(e.target.value)}
-              />
-              <button type="submit" className="btn btn-primary" style={{ marginTop: '8px', alignSelf: 'flex-start' }}>
-                <Plus size={16} />
-                <span>Add shortcut</span>
-              </button>
-            </form>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              {snippets.map((snip) => (
-                <div key={snip.id} className="card">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flexWrap: 'wrap', overflowWrap: 'anywhere' }}>
-                      <span className="app-badge" style={{ fontFamily: 'monospace' }}>{snip.trigger}</span>
-                      <span style={{ fontSize: 'var(--text-sm)', color: 'var(--c-746f6b)' }}>{snip.description}</span>
-                    </div>
-                    <button type="button" className="btn btn-secondary" style={{ padding: '4px', flexShrink: 0 }} aria-label={`Delete shortcut ${snip.trigger}`} title={`Delete shortcut ${snip.trigger}`} onClick={() => handleDeleteSnippet(snip.id)}>
-                      <Trash2 size={14} style={{ color: 'var(--c-b14848)' }} />
-                    </button>
-                  </div>
-                  <div style={{ marginTop: '8px', fontSize: 'var(--text-md)', color: 'var(--c-292627)', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
-                    {snip.replacement}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </>
-        )}
-
-        {/* ================= STYLE TAB ================= */}
-        {activeTab === 'style' && (
-          <section className="style-page" aria-label="Writing style">
-            <div className="header-row">
-              <div>
-                <h1 className="page-title">Writing style</h1>
-                <p style={{ color: 'var(--c-746f6b)', fontSize: 'var(--text-md)', marginTop: '4px' }}>
-                  Your writing tone, smart lists, punctuation and personal rules.
-                </p>
-              </div>
-              {saveButton('style')}
-            </div>
-
-            <StyleSettings settings={settings} onChange={patch=>setSettings((previous:any)=>({...previous,...patch}))} onOpenSettings={()=>setActiveTab('text')}/>
-            <details className="settings-disclosure settings-advanced"><summary>Advanced writing preferences<span>Correction learning and custom rules</span></summary>
-            <section className="card writing-learning" aria-label="Correction learning">
-              <h3>Correction learning</h3>
-              <label className="structure-toggle"><input type="checkbox" checked={settings.autoLearnCorrections !== false} onChange={event=>setSettings((previous:any)=>({...previous,autoLearnCorrections:event.target.checked}))}/>Learn spellings from my corrections</label>
-              <p className="muted">Learn spellings from corrections to recent dictations. Review suggestions in Word book. Accepted spellings fix future dictations, with or without Gemini.</p>
-              <details className="settings-disclosure"><summary>How learning works</summary><p className="muted">Owlio checks the same focused field for up to 30 seconds after pasting. With Gemini Writing AI configured, changed spelling candidates are sent for review. Password fields are excluded. You can also use “Correct” on Home.</p></details>
-            </section>
-
-            {writingProvider(settings) !== 'gemini' || settings.formattingProvider === 'basic' ? <p className="muted"><span className="needs-gemini">Needs Gemini</span> Writing rules are applied by Gemini cleanup.</p> : null}
-            <WritingMemory view="preferences"/>
-            </details>
-          </section>
-        )}
-
-        {/* ================= SETUP ================= */}
-        {activeTab === 'setup' && (
-          <section className="setup-page" aria-label="Setup">
-            <div className="header-row"><div><h1 className="page-title">Setup</h1><p className="page-description">Everything Owlio needs, on one page.</p></div></div>
-            <div className="card setup-list">
-              <div className="setup-row"><div><span className="setup-row-label">Speech</span><span>{speechModelName} · {settings.provider === 'local' ? 'on this computer' : 'cloud'}</span></div><button className="btn btn-secondary" onClick={() => setActiveTab('models')}>Change</button></div>
-              <div className="setup-row"><div><span className="setup-row-label">Language</span><span>{languageName(settings.dictationLanguage)}</span></div><button className="btn btn-secondary" onClick={() => setActiveTab('models')}>Change</button></div>
-              <div className="setup-row"><div><span className="setup-row-label">Text</span><span>{settings.formattingProvider === 'basic' ? 'Basic punctuation' : `AI cleanup with ${writingProvider(settings) === 'gemini' ? 'Gemini' : 'Ollama'}`}{settings.romanizationProvider === 'gemini' && usesHindiConversion(settings.dictationLanguage) ? ' · Roman Hinglish' : ''}</span></div><button className="btn btn-secondary" onClick={() => setActiveTab('text')}>Change</button></div>
-              <div className="setup-row"><div><span className="setup-row-label">Writing style</span><span>{({ auto: 'Automatic', casual: 'Casual', professional: 'Professional', code: 'Code' } as Record<string, string>)[settings.writingStyle] || 'Automatic'}</span></div><button className="btn btn-secondary" onClick={() => setActiveTab('style')}>Change</button></div>
-              <div className="setup-row"><div><span className="setup-row-label">Shortcut and microphone</span><span>{settings.mode === 'toggle' ? 'Press' : 'Hold'} {settings.hotkey} · {microphoneName}</span></div><button className="btn btn-secondary" onClick={() => setActiveTab('settings')}>Change</button></div>
-              <div className="setup-row"><div><span className="setup-row-label">Companion</span><span>{BAR_DESIGNS.find(item => item.id === settings.barDesign)?.name || 'Owl'}</span></div><button className="btn btn-secondary" onClick={() => setActiveTab('settings')}>Change</button></div>
-              <label className="setup-row setup-toggle"><div><span className="setup-row-label">Recordings</span><span>Keep recordings for 7 days, then delete them</span></div><input type="checkbox" role="switch" checked={settings.retainAudio !== false} onChange={event => saveNow({ retainAudio: event.target.checked })}/></label>
-              <div className="setup-row"><div><span className="setup-row-label">Account and privacy</span><span>{accountStatus?.user ? 'Signed in' : 'Guest · no usage data sent'}</span></div><button className="btn btn-secondary" onClick={() => setActiveTab('account')}>Open</button></div>
-            </div>
-            <div className="setup-step-footer"><span className="muted">Go through each step, or change one setting above.</span><button className="btn btn-primary" onClick={() => setActiveTab('models')}><span>Start: Speech</span><ArrowRight size={16}/></button></div>
-          </section>
-        )}
-
-        {/* ================= LABS ================= */}
-        {activeTab === 'labs' && (
-          <section className="labs-page" aria-label="Labs">
-            <div className="header-row"><div><h1 className="page-title">Labs</h1><p className="page-description">Extra features, off by default. Turn on what you need.</p></div></div>
-            <div className="card labs-card">
-              <Users size={20} aria-hidden="true"/>
-              <div><h3>Meeting notes</h3><p className="muted">Record a meeting and get a transcript and summary.</p>{settings.meetingNotesEnabled && <button className="btn btn-secondary" onClick={() => setActiveTab('notetaker')}>Open meeting notes</button>}</div>
-              <input type="checkbox" role="switch" aria-label="Meeting notes" checked={!!settings.meetingNotesEnabled} onChange={event => saveNow({ meetingNotesEnabled: event.target.checked })}/>
-            </div>
-            <div className="card labs-card">
-              <Sparkles size={20} aria-hidden="true"/>
-              <div><h3>Voice rewrites</h3><p className="muted">Select text and say how to change it. Needs a Writing AI (Gemini or Ollama).</p><button className="btn btn-secondary" onClick={() => setActiveTab('text')}>{settings.instructModeEnabled ? 'Change' : 'Set up'}</button></div>
-              <span className={`labs-state${settings.instructModeEnabled ? ' on' : ''}`}>{settings.instructModeEnabled ? 'On' : 'Off'}</span>
-            </div>
-          </section>
-        )}
-
-        {/* ================= SPEECH & MODELS ================= */}
-        {activeTab === 'models' && (
-          <section className="settings-page models-page" aria-label="Speech and models">
-            <div className="header-row"><div><h1 className="page-title">Speech &amp; models</h1><p className="page-description">Choose who hears your voice and which language you speak.</p></div>{saveButton('speech')}</div>
-            <DictationFlow settings={settings} />
-            <div className="settings-basics">
-            {/* AI Speech & Formatting Provider */}
-            <div className="card speech-choice-card">
-              <div className="speech-choice-heading">
-                <Laptop size={20} aria-hidden="true" />
-                <div><span className="settings-eyebrow">Recognition</span><h3>Where to process your voice</h3></div>
-              </div>
-              <p className="speech-choice-intro" id="speech-provider-help">Choose local processing or send audio to Groq.</p>
-              <div>
-                <label className="sr-only" htmlFor="speech-provider">Speech provider</label>
-                <select
-                  id="speech-provider"
-                  aria-label="Dictation provider"
-                  aria-describedby="speech-provider-help speech-provider-detail"
-                  className="select"
-                  value={settings.provider}
-                  onChange={event=>void chooseSpokenLanguage(settings.dictationLanguage,event.target.value)}
-                >
-                  <option value="local">On this computer (local)</option>
-                  <option value="groq">Groq (cloud)</option>
-                </select>
-              </div>
-              <div className="speech-choice-summary" id="speech-provider-detail">
-                <span className={`speech-processing-badge ${settings.provider==='local'?'local':'cloud'}`}>{settings.provider==='local'?<Laptop size={14} aria-hidden="true"/>:<Cloud size={14} aria-hidden="true"/>}{settings.provider==='local'?'Audio stays on this computer':'Audio sent to Groq'}</span>
-                <p className="muted">{settings.provider==='local'?'Works offline after downloading a speech model.':'Requires internet and your Groq API key. Provider charges or limits may apply.'}</p>
-              </div>
-
-              {settings.provider === 'local' && (
-                <details className="settings-disclosure settings-advanced speech-connection">
-                  <summary>Connection settings<span>Only needed for a custom speech server</span></summary>
-                  <div>
-                    <label htmlFor="speech-server-address" style={{ fontSize: 'var(--text-sm)', color: 'var(--c-746f6b)', display: 'block', marginBottom: '4px' }}>
-                      Speech server address
-                    </label>
-                    <input
-                      id="speech-server-address"
-                      type="text"
-                      className="input"
-                      value={settings.localSttUrl || 'http://localhost:8000/v1'}
-                      onChange={(e) => setSettings({ ...settings, localSttUrl: e.target.value })}
-                    />
-                    <div style={{ fontSize: 'var(--text-xs)', color: 'var(--c-746f6b)', marginTop: '4px' }}>
-                      Owlio starts managed speech automatically. Save address changes before managing models.
-                    </div>
-                  </div>
-                </details>
-              )}
-
-              {settings.provider === 'groq' && (
-                <>
-                  <div style={{ marginTop: '12px' }}>
-                    <label htmlFor="groq-speech-key" style={{ fontSize: 'var(--text-sm)', color: 'var(--c-746f6b)', display: 'block', marginBottom: '4px' }}>
-                      Groq API Key
-                    </label>
-                    <input
-                      id="groq-speech-key"
-                      autoComplete="off"
-                      type="password"
-                      className="input"
-                      placeholder="gsk_..."
-                      value={settings.groqApiKey || ''}
-                      onChange={(e) => setSettings({ ...settings, groqApiKey: e.target.value })}
-                    />
-                  </div>
-                  <div style={{ marginTop: '12px' }}>
-                    <label htmlFor="groq-speech-model" style={{ fontSize: 'var(--text-sm)', color: 'var(--c-746f6b)', display: 'block', marginBottom: '4px' }}>
-                      Groq Whisper model
-                    </label>
-                    <select
-                      id="groq-speech-model"
-                      className="select"
-                      value={settings.groqSttModel || DEFAULT_GROQ_SPEECH_MODEL}
-                      onChange={(e) => setSettings({ ...settings, groqSttModel: e.target.value })}
-                    >
-                      {GROQ_SPEECH_MODELS.map((model) => (
-                        <option key={model.id} value={model.id}>{model.label}</option>
-                      ))}
-                    </select>
-                  </div>
-                </>
-              )}
-
-
-
-            </div>
-
-            {/* Dictation Languages */}
-            <div className="card speech-choice-card">
-              <div className="speech-choice-heading">
-                <Globe size={20} aria-hidden="true" />
-                <div><span className="settings-eyebrow">Language</span><h3>What language do you speak?</h3></div>
-              </div>
-              <p className="speech-choice-intro" id="spoken-language-help">
-                Choose your usual language, or let the model detect it.
-              </p>
-              <label className="sr-only" htmlFor="spoken-language">Spoken language</label>
-              <select
-                id="spoken-language"
-                aria-label="Spoken language"
-                aria-describedby="spoken-language-help spoken-language-detail"
-                className="select"
-                value={settings.dictationLanguage || 'en'}
-                disabled={choosingLanguage}
-                onChange={event=>void chooseSpokenLanguage(event.target.value)}
-              >
-                {SPEECH_LANGUAGES.filter(language=>providerSupportsLanguage(settings.provider,language.code)||language.code===settings.dictationLanguage).map(language=><option key={language.code} value={language.code} disabled={!providerSupportsLanguage(settings.provider,language.code)}>{language.name}</option>)}
-              </select>
-              <div className="speech-language-shortcuts" role="group" aria-label="Common spoken languages">
-                {[['auto','Auto-detect'],['en','English'],['hi','Hindi'],['hinglish','Hinglish']].filter(([code])=>providerSupportsLanguage(settings.provider,code)).map(([code,label])=><button key={code} type="button" aria-pressed={settings.dictationLanguage===code} disabled={choosingLanguage} onClick={()=>void chooseSpokenLanguage(code)}>{label}</button>)}
-              </div>
-              {!supportsSpeechLanguage(settings.provider,settings.localSttModel,settings.dictationLanguage)&&<p className="model-warning" role="alert">The selected speech model does not support this language. Choose a compatible model or another language before saving.</p>}
-              <p className="muted speech-language-detail" id="spoken-language-detail">{settings.dictationLanguage==='hinglish'?'For Hindi and English mixed in the same sentence.':settings.dictationLanguage==='auto'?'Detection is limited to the languages supported by your speech model.':'A specific language helps guide recognition.'} {settings.provider==='local'?'Owlio checks for a compatible model below.':'Groq handles recognition.'}</p>
-              {choosingLanguage&&<p role="status" className="muted">Checking compatible downloaded models…</p>}
-              {!choosingLanguage&&languageModelNotice&&settings.provider==='local'&&<p role="status" className="settings-status" id="language-model-selection">{languageModelNotice}</p>}
-            </div>
-            </div>
-            <p className="settings-save-note"><strong>Save settings</strong> to apply your choices. Model downloads and setup start when you select them.</p>
-            {settings.provider === 'local' && <LocalSpeechSettings settings={settings} currentModel={savedSettings?.localSttModel} onChange={patch=>{if(patch.localSttModel!==undefined)setLanguageModelNotice('');setSettings((previous:any)=>({...previous,...patch}));}} onConnected={syncSetupSettings} onOpenWizard={()=>{
-              void(window as any).api.updateSettings({setupCompleted:false}).then(()=>setSettings((previous:any)=>({...previous,setupCompleted:false}))).catch((error:Error)=>setSaveError(error.message));
-            }}/>}
-          </section>
-        )}
-
-        {/* ================= TEXT OUTPUT ================= */}
-        {activeTab === 'text' && (
-          <section className="settings-page text-page" aria-label="Text output and cleanup">
-            <div className="header-row"><div><h1 className="page-title">Text output</h1><p className="page-description">Choose the script and cleanup of your pasted text.</p></div>{saveButton('text')}</div>
-            <WritingSettings settings={settings} onChange={patch=>setSettings((previous:any)=>({...previous,...patch}))}/>
-            <p className="settings-save-note">Use <strong>Save settings</strong> to apply all pending settings.</p>
-          </section>
-        )}
-
-        {/* ================= GENERAL SETTINGS ================= */}
-        {activeTab === 'settings' && (
-          <section className="settings-page" aria-label="General settings">
-            <div className="header-row"><div><h1 className="page-title">Shortcut and more</h1><p className="page-description">Your shortcut, microphone, floating bar and recordings.</p></div>{saveButton('general')}</div>
-            <p className="settings-save-note"><strong>Save settings</strong> applies all pending settings.</p>
-            <section className="card" aria-labelledby="startup-heading">
-              <h3 id="startup-heading" style={{ fontSize: 'var(--text-lg)', fontWeight: 600 }}>Startup</h3>
-              <label className="structure-toggle" htmlFor="start-with-windows">
-                <input id="start-with-windows" type="checkbox" checked={settings.startWithWindows === true} disabled={!startupStatus?.supported || !!startupStatus.error} onChange={event => setSettings((previous:any) => ({...previous,startWithWindows:event.target.checked}))} aria-describedby="startup-description"/>
-                Start Owlio when I sign in to Windows
-              </label>
-              <p id="startup-description" className="muted">{!startupStatus?'Checking Windows startup settings…':!startupStatus.supported?'Available in the installed Windows app.':startupStatus.error||'After setup, Owlio starts minimized with the floating bar ready.'}</p>
-            </section>
-            {/* Microphone Selection & Comprehensive Quality Diagnostic Suite */}
-            <div className="card">
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <Volume2 size={20} style={{ color: 'var(--c-396f68)' }} />
-                  <h3 style={{ fontSize: 'var(--text-lg)', fontWeight: 600 }}>Your microphone</h3>
-                </div>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  style={{ padding: '4px 8px', fontSize: 'var(--text-xs)', height: '28px' }}
-                  onClick={() => void loadAudioDevices(true)}
-                  title="Rescan connected audio devices"
-                >
-                  <RotateCcw size={13} />
-                  <span>Rescan mics</span>
-                </button>
-              </div>
-              <p style={{ fontSize: 'var(--text-sm)', color: 'var(--c-746f6b)', marginTop: '4px' }}>
-                Use the Windows default or choose a microphone. Run a live level test or record a sample to inspect audio quality.
-              </p>
-
-              {/* Device Dropdown & Primary Test Action */}
-              <div style={{ display: 'flex', gap: '8px', marginTop: '12px', flexWrap: 'wrap' }}>
-                <select
-                  aria-label="Your microphone"
-                  className="select"
-                  style={{ flex: 1, minWidth: '220px' }}
-                  value={settings.microphoneDeviceId || ''}
-                  onChange={(e) => {
-                    const nextDevice = e.target.value;
-                    setSettings({ ...settings, microphoneDeviceId: nextDevice });
-                    if (isTestingMic) void startLiveMicTest({ deviceId: nextDevice });
-                  }}
-                >
-                  <option value="">Windows default</option>
-                  {audioDevices.map((d) => (
-                    <option key={d.deviceId} value={d.deviceId}>
-                      {d.label || `Microphone ${d.deviceId.slice(0, 8)}`}
-                    </option>
-                  ))}
-                </select>
-
-                <button
-                  type="button"
-                  className={`btn ${isTestingMic ? 'btn-danger' : 'btn-secondary'}`}
-                  onClick={handleTestMicToggle}
-                  disabled={isRecordingQualitySample}
-                  style={{ whiteSpace: 'nowrap' }}
-                >
-                  <Mic size={16} />
-                  <span>{isTestingMic ? 'Stop live meter' : 'Live level meter'}</span>
-                </button>
-
-                <button
-                  type="button"
-                  className={`btn ${isRecordingQualitySample ? 'btn-danger' : 'btn-primary'}`}
-                  onClick={() => {
-                    if (isRecordingQualitySample) void stopQualityRecording();
-                    else void startQualityRecording();
-                  }}
-                  disabled={isTestingMic}
-                  style={{ whiteSpace: 'nowrap' }}
-                >
-                  {isRecordingQualitySample ? (
-                    <>
-                      <Square size={15} />
-                      <span>Stop sample ({qualityCountdown}s)</span>
-                    </>
-                  ) : (
-                    <>
-                      <Volume1 size={16} />
-                      <span>Record 5s quality sample</span>
-                    </>
-                  )}
-                </button>
-              </div>
-
-              {/* Live VU Meter with Peak Hold & Decay */}
-              {isTestingMic && (
-                <div style={{ marginTop: '12px', padding: '12px', background: 'var(--c-edeae3)', borderRadius: '10px', border: '1px solid var(--c-dfd9cf)' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 'var(--text-xs)', color: 'var(--c-65535b)', marginBottom: '8px', flexWrap: 'wrap', gap: '4px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                      <Radio size={14} style={{ color: micTestVolume > 0.1 ? 'var(--c-2e7d32)' : 'var(--c-746f6b)' }} />
-                      <strong style={{ fontWeight: 600 }}>Live Input Signal:</strong>
-                      <span>{Math.round(micTestVolume * 100)}% Volume</span>
-                      {micTestDb > -90 && <span style={{ color: 'var(--c-5b5357)' }}>({micTestDb} dBFS)</span>}
-                    </div>
-                    <div style={{ fontSize: 'var(--text-xs)', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                      <span style={{ color: 'var(--c-5b5357)' }}>Peak:</span>
-                      <strong style={{ color: micPeakVolume > 0.85 ? 'var(--c-dc2626)' : micPeakVolume > 0.2 ? 'var(--c-2e7d32)' : 'var(--c-5b5357)' }}>
-                        {Math.round(micPeakVolume * 100)}%
-                      </strong>
-                    </div>
-                  </div>
-
-                  {/* Multi-segment Level Bar with Peak Indicator */}
-                  <div style={{ position: 'relative', width: '100%', height: '12px', background: 'var(--c-ddd7cd)', borderRadius: '6px', overflow: 'hidden' }}>
-                    <div
-                      style={{
-                        width: `${Math.min(100, micTestVolume * 100)}%`,
-                        height: '100%',
-                        background: micTestVolume > 0.85 ? 'var(--c-dc2626)' : micTestVolume > 0.65 ? 'var(--c-d97706)' : micTestVolume > 0.08 ? 'var(--c-2e7d32)' : 'var(--c-a8a29e)',
-                        transition: 'width 0.04s ease-out, background-color 0.1s ease',
-                      }}
-                    />
-                    {/* Peak Hold Marker */}
-                    {micPeakVolume > 0.02 && (
-                      <div
-                        style={{
-                          position: 'absolute',
-                          top: 0,
-                          left: `${Math.min(99, micPeakVolume * 100)}%`,
-                          width: '2px',
-                          height: '100%',
-                          background: 'var(--c-1f2937)',
-                          boxShadow: '0 0 2px rgba(0,0,0,0.5)',
-                        }}
-                      />
-                    )}
-                  </div>
-
-                  {/* Live Feedback Status */}
-                  <div style={{ marginTop: '8px', display: 'flex', alignItems: 'center', gap: '8px', fontSize: 'var(--text-xs)' }}>
-                    {micTestVolume < 0.03 ? (
-                      <span style={{ color: 'var(--c-5b5357)', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                        <VolumeX size={14} /> Silent / No signal — speak or check if your microphone is unmuted.
-                      </span>
-                    ) : micTestVolume < 0.2 ? (
-                      <span style={{ color: 'var(--c-b45309)', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                        <AlertTriangle size={14} /> Low volume — speak closer to the mic or raise Windows input volume.
-                      </span>
-                    ) : micTestVolume <= 0.85 ? (
-                      <span style={{ color: 'var(--c-2e7d32)', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: 500 }}>
-                        <CheckCircle2 size={14} /> Clear speech level (Optimal for Whisper).
-                      </span>
-                    ) : (
-                      <span style={{ color: 'var(--c-dc2626)', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: 500 }}>
-                        <AlertTriangle size={14} /> Very loud — watch out for clipping / audio distortion.
-                      </span>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* Quality Sample Recording in Progress */}
-              {isRecordingQualitySample && (
-                <div style={{ marginTop: '12px', padding: '16px', background: 'var(--c-fbf0ee)', border: '1px solid var(--c-f5c6cb)', borderRadius: '10px', textAlign: 'center' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', color: 'var(--c-9b2c2c)', fontWeight: 600 }}>
-                    <span style={{ width: '12px', height: '12px', borderRadius: '50%', background: 'var(--c-e53e3e)', animation: 'pulse 1s infinite' }} />
-                    <span>Speak naturally: testing voice clarity &amp; noise floor ({qualityCountdown}s remaining)...</span>
-                  </div>
-                  <p style={{ fontSize: 'var(--text-xs)', color: 'var(--c-746f6b)', marginTop: '4px' }}>Say a normal test sentence like "Owlio dictation is working nicely on my Windows PC."</p>
-                </div>
-              )}
-
-              {/* Quality Analysis & Audio Playback Box */}
-              {!isRecordingQualitySample && qualitySampleUrl && qualityMetrics && (
-                <div style={{ marginTop: '12px', padding: '16px', background: 'var(--c-f8f6f2)', border: '1px solid var(--c-e5dfd5)', borderRadius: '10px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      {qualityMetrics.status === 'optimal' ? (
-                        <CheckCircle2 size={20} style={{ color: 'var(--c-2e7d32)' }} />
-                      ) : qualityMetrics.status === 'silent' ? (
-                        <VolumeX size={20} style={{ color: 'var(--c-dc2626)' }} />
+                    <SettingGroup title="Saved snippets">
+                      {snippets.length === 0 ? (
+                        <div className="v2-row"><p className="muted">No voice snippets yet. Create one above to expand frequently used messages.</p></div>
                       ) : (
-                        <AlertTriangle size={20} style={{ color: 'var(--c-d97706)' }} />
+                        snippets.map((snip) => (
+                          <div key={snip.id} className="dict-row" style={{ alignItems: 'flex-start' }}>
+                            <div style={{ minWidth: 0, flex: 1 }}>
+                              <div className="dict-pair">
+                                <span className="dict-code target">{snip.trigger}</span>
+                                {snip.description && <span className="muted">{snip.description}</span>}
+                              </div>
+                              <div className="dict-snippet-body">{snip.replacement}</div>
+                            </div>
+                            <button
+                              type="button"
+                              className="btn btn-ghost btn-sm"
+                              aria-label={`Delete shortcut ${snip.trigger}`}
+                              onClick={() => handleDeleteSnippet(snip.id)}
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        ))
                       )}
-                      <div>
-                        <strong style={{ fontSize: 'var(--text-md)', color: qualityMetrics.status === 'optimal' ? 'var(--c-2e7d32)' : qualityMetrics.status === 'silent' ? 'var(--c-dc2626)' : 'var(--c-b45309)' }}>
-                          {qualityMetrics.verdict}
-                        </strong>
-                        <div style={{ fontSize: 'var(--text-xs)', color: 'var(--c-746f6b)' }}>5-second test recording analyzed</div>
-                      </div>
-                    </div>
+                    </SettingGroup>
+                  </>
+                )}
+              </section>
+            )}
 
-                    {/* Listen Playback Button */}
+            {/* ================= MEETINGS WORKSPACE (2-PANE MASTER-DETAIL) ================= */}
+            {(activeTab === 'notetaker' || activeTab === 'labs') && (
+              <section className="v2-page v2-page-meetings" aria-label="Meetings">
+                <div className="v2-page-header">
+                  <div>
+                    <h1 className="page-title">Meetings</h1>
+                    <p className="page-description">Record microphone audio up to 2 hours for transcripts and AI summaries.</p>
+                  </div>
+                  {!isMeetingRecording ? (
+                    <button className="btn btn-primary" disabled={isMeetingStarting || isSummarizing} onClick={startMeetingRecording}>
+                      <Play size={15} />
+                      <span>{isMeetingStarting ? 'Starting mic…' : 'Start recording'}</span>
+                    </button>
+                  ) : (
+                    <button className="btn btn-danger" onClick={stopMeetingRecording}>
+                      <Square size={14} />
+                      <span>Stop ({formatMeetingTime(meetingDuration)})</span>
+                    </button>
+                  )}
+                </div>
+
+                {meetingError && <div className="v2-alert v2-alert-danger" role="alert">{meetingError}</div>}
+
+                {isMeetingRecording && (
+                  <div className="meeting-live-banner" role="status">
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                      <StatusPill tone="danger" label="Recording live" pulse />
+                      <span className="muted">Capturing microphone audio · up to 2 hours</span>
+                    </div>
+                    <div className="meeting-live-timer">{formatMeetingTime(meetingDuration)}</div>
+                  </div>
+                )}
+
+                {isSummarizing && (
+                  <div className="v2-alert v2-alert-ok" role="status" style={{ justifyContent: 'space-between' }}>
+                    <span>Transcribing meeting audio and generating summary…</span>
                     <button
                       type="button"
-                      className={`btn ${qualityIsPlaying ? 'btn-danger' : 'btn-secondary'}`}
-                      onClick={handleToggleQualityPlayback}
-                      style={{ padding: '4px 12px', fontSize: 'var(--text-sm)' }}
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => void (window as any).api.cancelMeetingProcessing?.().catch((e: Error) => setMeetingError(e.message))}
                     >
-                      {qualityIsPlaying ? <Pause size={15} /> : <Play size={15} />}
-                      <span>{qualityIsPlaying ? 'Stop listening' : 'Listen to recording'}</span>
+                      Cancel
                     </button>
                   </div>
+                )}
 
-                  {/* Metrics Badges */}
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '8px', marginTop: '12px' }}>
-                    <div style={{ padding: '8px 12px', background: 'var(--c-ffffff)', borderRadius: '6px', border: '1px solid var(--c-ebe5dc)' }}>
-                      <span style={{ fontSize: 'var(--text-xs)', color: 'var(--c-5b5357)', display: 'block' }}>Peak Level</span>
-                      <strong style={{ fontSize: 'var(--text-sm)', color: qualityMetrics.peakDb > -6 ? 'var(--c-dc2626)' : qualityMetrics.peakDb > -24 ? 'var(--c-2e7d32)' : 'var(--c-b45309)' }}>
-                        {qualityMetrics.peakDb} dBFS
-                      </strong>
-                    </div>
-                    <div style={{ padding: '8px 12px', background: 'var(--c-ffffff)', borderRadius: '6px', border: '1px solid var(--c-ebe5dc)' }}>
-                      <span style={{ fontSize: 'var(--text-xs)', color: 'var(--c-5b5357)', display: 'block' }}>Speech Volume</span>
-                      <strong style={{ fontSize: 'var(--text-sm)', color: qualityMetrics.speechRmsDb > -30 ? 'var(--c-2e7d32)' : 'var(--c-b45309)' }}>
-                        {qualityMetrics.speechRmsDb} dBFS
-                      </strong>
-                    </div>
-                    <div style={{ padding: '8px 12px', background: 'var(--c-ffffff)', borderRadius: '6px', border: '1px solid var(--c-ebe5dc)' }}>
-                      <span style={{ fontSize: 'var(--text-xs)', color: 'var(--c-5b5357)', display: 'block' }}>Noise Floor</span>
-                      <strong style={{ fontSize: 'var(--text-sm)', color: qualityMetrics.noiseFloorDb < -35 ? 'var(--c-2e7d32)' : 'var(--c-b45309)' }}>
-                        {qualityMetrics.noiseFloorDb} dBFS
-                      </strong>
-                    </div>
-                    <div style={{ padding: '8px 12px', background: 'var(--c-ffffff)', borderRadius: '6px', border: '1px solid var(--c-ebe5dc)' }}>
-                      <span style={{ fontSize: 'var(--text-xs)', color: 'var(--c-5b5357)', display: 'block' }}>Signal-to-Noise</span>
-                      <strong style={{ fontSize: 'var(--text-sm)', color: qualityMetrics.snr > 15 ? 'var(--c-2e7d32)' : 'var(--c-b45309)' }}>
-                        ~{qualityMetrics.snr} dB
-                      </strong>
-                    </div>
+                {meetingRecoveries.length > 0 && (
+                  <SettingGroup title="Unfinished recordings">
+                    {meetingRecoveries.map((entry) => (
+                      <SettingRow
+                        key={entry.id}
+                        title={new Date(entry.createdAt).toLocaleString()}
+                        description={`${formatMeetingTime(Math.round(entry.seconds))} recorded`}
+                        control={
+                          <>
+                            <button className="btn btn-primary btn-sm" disabled={isSummarizing || isMeetingRecording || isMeetingStarting} onClick={() => void recoverMeeting(entry.id)}>Retry</button>
+                            <button
+                              className="btn btn-ghost btn-sm"
+                              disabled={isSummarizing || isMeetingRecording || isMeetingStarting}
+                              onClick={async () => {
+                                try { await (window as any).api.discardMeetingCapture(entry.id); await refreshMeetingRecoveries(); }
+                                catch (error) { setMeetingError(error instanceof Error ? error.message : 'Could not discard recording.'); }
+                              }}
+                            >
+                              Discard
+                            </button>
+                          </>
+                        }
+                      />
+                    ))}
+                  </SettingGroup>
+                )}
+
+                <div className="meetings-split">
+                  {/* Left Archive Rail */}
+                  <SettingGroup
+                    title={`Archive (${meetingNotes.length})`}
+                    action={
+                      meetingNotes.length > 0 ? (
+                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => void handleClearMeetings()}>
+                          <Trash2 size={13} />
+                          <span>Clear</span>
+                        </button>
+                      ) : undefined
+                    }
+                  >
+                    {meetingNotes.length === 0 ? (
+                      <div className="v2-row"><p className="muted">No meetings recorded yet.</p></div>
+                    ) : (
+                      meetingNotes.map((note) => {
+                        const active = selectedMeeting?.id === note.id;
+                        return (
+                          <button
+                            key={note.id}
+                            type="button"
+                            className={`meetings-list-item${active ? ' active' : ''}`}
+                            onClick={() => setSelectedMeetingId(note.id)}
+                          >
+                            <span className="meetings-list-title">
+                              <span>{note.title || 'Meeting note'}</span>
+                              <span className="meetings-list-meta">{formatMeetingTime(note.duration || 0)}</span>
+                            </span>
+                            <span className="meetings-list-meta">{new Date(note.timestamp).toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
+                          </button>
+                        );
+                      })
+                    )}
+                  </SettingGroup>
+
+                  {/* Right Document Pane */}
+                  <SettingGroup title="Meeting notes">
+                  <div className="meeting-doc">
+                    {selectedMeeting ? (
+                      <>
+                        <div className="meeting-doc-header">
+                          <div>
+                            <h2 className="meeting-doc-title">{selectedMeeting.title || 'Meeting summary'}</h2>
+                            <p className="muted">
+                              {new Date(selectedMeeting.timestamp).toLocaleString()} · {formatMeetingTime(selectedMeeting.duration || 0)}
+                            </p>
+                          </div>
+                          {selectedMeeting.summary && (
+                            <button className="btn btn-secondary btn-sm" onClick={() => handleCopyHistory(selectedMeeting.summary, selectedMeeting.id)}>
+                              {copiedId === selectedMeeting.id ? <Check size={14} /> : <Copy size={14} />}
+                              <span>{copiedId === selectedMeeting.id ? 'Copied' : 'Copy summary'}</span>
+                            </button>
+                          )}
+                        </div>
+
+                        {selectedMeeting.summary && (
+                          <div className="meeting-section">
+                            <h4>Summary</h4>
+                            <p className="meeting-summary-text">{selectedMeeting.summary}</p>
+                          </div>
+                        )}
+
+                        {selectedMeetingActions.length > 0 && (
+                          <div className="meeting-section">
+                            <h4>Action items</h4>
+                            <ul style={{ paddingLeft: '18px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                              {selectedMeetingActions.map((item: string, i: number) => (
+                                <li key={i} className="meeting-summary-text">{item}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+
+                        {selectedMeeting.transcript && (
+                          <div className="meeting-section">
+                            <h4>Transcript</h4>
+                            <div className="meeting-transcript-box">{selectedMeeting.transcript}</div>
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <div className="history-empty">
+                        <FileText size={28} style={{ opacity: 0.45 }} />
+                        <p>Start a recording above to capture a transcript and AI summary.{writingProvider(settings) === 'off' ? ' Connect Gemini or Ollama in Writing & Tone to add summaries.' : ''}</p>
+                      </div>
+                    )}
                   </div>
+                  </SettingGroup>
+                </div>
 
-                  {/* Recommendations */}
-                  {qualityMetrics.recommendations.length > 0 && (
-                    <div style={{ marginTop: '12px', padding: '8px 12px', background: 'var(--c-ffffff)', borderRadius: '6px', border: '1px solid var(--c-ebe5dc)', fontSize: 'var(--text-xs)', color: 'var(--c-574f4a)' }}>
-                      <strong style={{ display: 'block', marginBottom: '4px', color: 'var(--c-413833)' }}>Recommendations:</strong>
-                      <ul style={{ paddingLeft: '18px', margin: 0 }}>
-                        {qualityMetrics.recommendations.map((rec, i) => (
-                          <li key={i} style={{ marginTop: i > 0 ? '3px' : 0 }}>{rec}</li>
-                        ))}
-                      </ul>
-                    </div>
+                <SettingGroup title="Quick access">
+                  <SettingRow
+                    title="Show Meetings button on floating bar"
+                    description="Adds a one-click Meetings icon when hovering the desktop floating bar."
+                    control={
+                      <ToggleSwitch
+                        ariaLabel="Show Meetings button on floating bar"
+                        checked={Boolean(settings.meetingNotesEnabled)}
+                        onChange={(meetingNotesEnabled) => {
+                          setSettings((previous: any) => ({ ...previous, meetingNotesEnabled }));
+                          void persistPatch({ meetingNotesEnabled });
+                        }}
+                      />
+                    }
+                  />
+                </SettingGroup>
+              </section>
+            )}
+
+            {/* ================= SETTINGS: VOICE & MODELS ================= */}
+            {(activeTab === 'models' || activeTab === 'setup') && (
+              <section className="v2-page v2-page-settings models-page" aria-label="Voice and models">
+                <div className="v2-page-header">
+                  <div>
+                    <h1 className="page-title">Voice &amp; Models</h1>
+                    <p className="page-description">Speech recognition engine, model, and spoken language.</p>
+                  </div>
+                </div>
+
+                <SettingGroup title="Speech engine">
+                  <SettingRow
+                    title="Processing"
+                    description={settings.provider === 'local' ? 'Audio stays private on this computer and works offline.' : 'Fast cloud transcription via Groq Whisper.'}
+                    control={
+                      <SegmentedControl<'local' | 'groq'>
+                        ariaLabel="Dictation provider"
+                        value={settings.provider === 'groq' ? 'groq' : 'local'}
+                        onChange={(val) => void chooseSpokenLanguage(settings.dictationLanguage, val)}
+                        options={[
+                          { value: 'local', label: 'On this PC', icon: <Laptop size={14} /> },
+                          { value: 'groq', label: 'Groq Cloud', icon: <Cloud size={14} /> },
+                        ]}
+                      />
+                    }
+                  />
+
+                  {settings.provider === 'groq' && (
+                    <>
+                      <SettingRow title="Groq API key" description="Stored with Windows encryption." htmlFor="groq-speech-key">
+                        <div className="inline-save-row">
+                          <input
+                            id="groq-speech-key"
+                            autoComplete="off"
+                            type="password"
+                            className="input"
+                            placeholder="gsk_…"
+                            value={settings.groqApiKey || ''}
+                            onChange={(e) => setSettings({ ...settings, groqApiKey: e.target.value })}
+                            onKeyDown={(e) => { if (e.key === 'Enter') saveSecretFields(['groqApiKey']); }}
+                          />
+                          <button type="button" className="btn btn-primary btn-sm" disabled={saving || !secretDirty('groqApiKey')} onClick={() => saveSecretFields(['groqApiKey'])}>
+                            Save key
+                          </button>
+                        </div>
+                      </SettingRow>
+                      <SettingRow
+                        title="Groq Whisper model"
+                        description="Turbo is fastest; Large v3 offers highest multilingual accuracy."
+                        control={
+                          <SegmentedControl<string>
+                            ariaLabel="Groq Whisper model"
+                            value={settings.groqSttModel || DEFAULT_GROQ_SPEECH_MODEL}
+                            onChange={(groqSttModel) => {
+                              setSettings((previous: any) => ({ ...previous, groqSttModel }));
+                              void persistPatch({ groqSttModel });
+                            }}
+                            options={GROQ_SPEECH_MODELS.map((m) => ({
+                              value: m.id,
+                              label: m.id === 'whisper-large-v3-turbo' ? 'Large v3 Turbo' : 'Large v3',
+                            }))}
+                          />
+                        }
+                      />
+                    </>
                   )}
+                </SettingGroup>
+
+                <SettingGroup title="Language">
+                  <SettingRow
+                    title="Spoken language"
+                    description={
+                      settings.dictationLanguage === 'hinglish'
+                        ? 'Hindi and English mixed naturally in one sentence.'
+                        : settings.dictationLanguage === 'auto'
+                          ? 'Automatically detects supported languages.'
+                          : 'Guiding the model with your primary language boosts accuracy.'
+                    }
+                    htmlFor="spoken-language"
+                    control={
+                      <select
+                        id="spoken-language"
+                        aria-label="Spoken language"
+                        className="select select-compact"
+                        value={settings.dictationLanguage || 'en'}
+                        disabled={choosingLanguage}
+                        onChange={(event) => void chooseSpokenLanguage(event.target.value)}
+                      >
+                        {SPEECH_LANGUAGES.filter((lang) => providerSupportsLanguage(settings.provider, lang.code) || lang.code === settings.dictationLanguage).map((lang) => (
+                          <option key={lang.code} value={lang.code} disabled={!providerSupportsLanguage(settings.provider, lang.code)}>
+                            {lang.name}
+                          </option>
+                        ))}
+                      </select>
+                    }
+                  >
+                    <div className="chip-row" role="group" aria-label="Common spoken languages">
+                      {[['auto', 'Auto-detect'], ['en', 'English'], ['hi', 'Hindi'], ['hinglish', 'Hinglish']]
+                        .filter(([code]) => providerSupportsLanguage(settings.provider, code))
+                        .map(([code, label]) => (
+                          <button
+                            key={code}
+                            type="button"
+                            className="v2-chip"
+                            aria-pressed={settings.dictationLanguage === code}
+                            disabled={choosingLanguage}
+                            onClick={() => void chooseSpokenLanguage(code)}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                    </div>
+                    {!supportsSpeechLanguage(settings.provider, settings.localSttModel, settings.dictationLanguage) && (
+                      <div className="v2-alert v2-alert-warn" role="alert">The selected model does not support this language.</div>
+                    )}
+                    {!choosingLanguage && languageModelNotice && settings.provider === 'local' && (
+                      <div className="v2-alert v2-alert-ok" role="status" id="language-model-selection">{languageModelNotice}</div>
+                    )}
+                  </SettingRow>
+                </SettingGroup>
+
+                {settings.provider === 'local' && (
+                  <LocalSpeechSettings
+                    settings={settings}
+                    currentModel={savedSettings?.localSttModel}
+                    onChange={(patch) => {
+                      if (patch.localSttModel !== undefined) setLanguageModelNotice('');
+                      setSettings((previous: any) => ({ ...previous, ...patch }));
+                      void persistPatch(patch);
+                    }}
+                    onConnected={syncSetupSettings}
+                    onOpenWizard={() => {
+                      void (window as any).api.updateSettings({ setupCompleted: false })
+                        .then(() => setSettings((previous: any) => ({ ...previous, setupCompleted: false })))
+                        .catch((error: Error) => setSaveError(error.message));
+                    }}
+                    serverUrlControl={
+                      <details className="v2-disclosure">
+                        <summary>
+                          <div>
+                            Custom speech server address
+                            <span className="v2-disclosure-meta">Only needed if running your own local server</span>
+                          </div>
+                          <ChevronDown size={16} className="v2-chevron" />
+                        </summary>
+                        <div className="v2-disclosure-body">
+                          <div className="inline-save-row">
+                            <input
+                              id="speech-server-address"
+                              type="text"
+                              className="input"
+                              value={settings.localSttUrl || 'http://localhost:8000/v1'}
+                              onChange={(e) => setSettings({ ...settings, localSttUrl: e.target.value })}
+                              onKeyDown={(e) => { if (e.key === 'Enter') saveSecretFields(['localSttUrl']); }}
+                            />
+                            <button type="button" className="btn btn-secondary btn-sm" disabled={saving || !secretDirty('localSttUrl')} onClick={() => saveSecretFields(['localSttUrl'])}>
+                              Save
+                            </button>
+                          </div>
+                        </div>
+                      </details>
+                    }
+                  />
+                )}
+              </section>
+            )}
+
+            {/* ================= SETTINGS: WRITING & TONE ================= */}
+            {(activeTab === 'text' || activeTab === 'style') && (
+              <section className="v2-page v2-page-settings text-page style-page" aria-label="Writing and tone">
+                <div className="v2-page-header">
+                  <div>
+                    <h1 className="page-title">Writing &amp; Tone</h1>
+                    <p className="page-description">AI cleanup, writing tone, punctuation, and personal rules.</p>
+                  </div>
                 </div>
-              )}
+                <WritingSettings
+                  settings={settings}
+                  onChange={(patch, immediate = true) => {
+                    setSettings((previous: any) => ({ ...previous, ...patch }));
+                    if (immediate) void persistPatch(patch);
+                  }}
+                  onSaveSecret={(keys) => saveSecretFields(keys as string[])}
+                  secretDirty={(key) => secretDirty(key as string)}
+                  saving={saving}
+                />
+              </section>
+            )}
 
-              {/* Hardware DSP Processing Controls */}
-              <div style={{ marginTop: '16px', paddingTop: '12px', borderTop: '1px solid var(--c-e8e3da)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px', flexWrap: 'wrap', gap: '4px' }}>
-                  <strong style={{ fontSize: 'var(--text-xs)', color: 'var(--c-5b5357)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Audio Processing Enhancements</strong>
-                  <span style={{ fontSize: 'var(--text-xs)', color: 'var(--c-5b5357)' }}>Applies to dictation, meetings &amp; tests (save settings to keep)</span>
+            {/* ================= SETTINGS: SHORTCUT & MIC ================= */}
+            {activeTab === 'settings' && (
+              <section className="v2-page v2-page-settings" aria-label="Shortcut and microphone">
+                <div className="v2-page-header">
+                  <div>
+                    <h1 className="page-title">Shortcut &amp; Mic</h1>
+                    <p className="page-description">Dictation hotkey, audio input, microphone processing, and startup.</p>
+                  </div>
                 </div>
-                <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: 'var(--text-sm)', cursor: 'pointer' }}>
-                    <input
-                      type="checkbox"
-                      checked={settings.micNoiseSuppression !== false}
-                      onChange={(e) => {
-                        const checked = e.target.checked;
-                        setSettings((previous: any) => ({ ...previous, micNoiseSuppression: checked }));
-                        if (isTestingMic) void startLiveMicTest({ noiseSuppression: checked });
-                      }}
-                    />
-                    Noise suppression
-                  </label>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: 'var(--text-sm)', cursor: 'pointer' }}>
-                    <input
-                      type="checkbox"
-                      checked={settings.micAutoGainControl !== false}
-                      onChange={(e) => {
-                        const checked = e.target.checked;
-                        setSettings((previous: any) => ({ ...previous, micAutoGainControl: checked }));
-                        if (isTestingMic) void startLiveMicTest({ autoGainControl: checked });
-                      }}
-                    />
-                    Auto gain control (AGC)
-                  </label>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: 'var(--text-sm)', cursor: 'pointer' }}>
-                    <input
-                      type="checkbox"
-                      checked={settings.micEchoCancellation !== false}
-                      onChange={(e) => {
-                        const checked = e.target.checked;
-                        setSettings((previous: any) => ({ ...previous, micEchoCancellation: checked }));
-                        if (isTestingMic) void startLiveMicTest({ echoCancellation: checked });
-                      }}
-                    />
-                    Echo cancellation
-                  </label>
+
+                <ShortcutSettings
+                  shortcut={settings.hotkey}
+                  mode={settings.mode}
+                  onShortcutChange={(hotkey) => {
+                    setSettings((previous: any) => ({ ...previous, hotkey }));
+                    void persistPatch({ hotkey });
+                  }}
+                  onModeChange={(mode) => {
+                    setSettings((previous: any) => ({ ...previous, mode }));
+                    void persistPatch({ mode });
+                  }}
+                />
+
+                <SettingGroup title="Microphone" hint="Turn off audio processing if you use an external USB audio interface or studio condenser mic.">
+                  <SettingRow
+                    title="Input device"
+                    description="Choose a dedicated microphone or follow your Windows default."
+                    htmlFor="microphone-select"
+                    control={
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <select
+                          id="microphone-select"
+                          aria-label="Your microphone"
+                          className="select select-compact"
+                          value={settings.microphoneDeviceId || ''}
+                          onChange={(e) => {
+                            const nextDevice = e.target.value;
+                            setSettings((previous: any) => ({ ...previous, microphoneDeviceId: nextDevice }));
+                            void persistPatch({ microphoneDeviceId: nextDevice });
+                            if (isTestingMic) void startLiveMicTest({ deviceId: nextDevice });
+                          }}
+                        >
+                          <option value="">Windows default</option>
+                          {audioDevices.map((d) => (
+                            <option key={d.deviceId} value={d.deviceId}>
+                              {d.label || `Microphone ${d.deviceId.slice(0, 8)}`}
+                            </option>
+                          ))}
+                        </select>
+                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => void loadAudioDevices(true)} title="Rescan audio devices">
+                          <RotateCcw size={14} />
+                        </button>
+                      </div>
+                    }
+                  />
+
+                  <SettingRow
+                    title="Audio check"
+                    description="Test your live input level or record a 5-second quality diagnostic."
+                    control={
+                      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                        <button
+                          type="button"
+                          className={`btn btn-sm ${isTestingMic ? 'btn-danger' : 'btn-secondary'}`}
+                          onClick={handleTestMicToggle}
+                          disabled={isRecordingQualitySample}
+                        >
+                          <Mic size={14} />
+                          <span>{isTestingMic ? 'Stop meter' : 'Live meter'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          className={`btn btn-sm ${isRecordingQualitySample ? 'btn-danger' : 'btn-primary'}`}
+                          onClick={() => {
+                            if (isRecordingQualitySample) void stopQualityRecording();
+                            else void startQualityRecording();
+                          }}
+                          disabled={isTestingMic}
+                        >
+                          {isRecordingQualitySample ? <Square size={13} /> : <Volume1 size={14} />}
+                          <span>{isRecordingQualitySample ? `Stop (${qualityCountdown}s)` : '5s quality test'}</span>
+                        </button>
+                      </div>
+                    }
+                  >
+                    {isTestingMic && (
+                      <div className="mic-meter-box">
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--text-xs)' }}>
+                          <span>
+                            <Radio size={13} style={{ verticalAlign: 'middle', marginRight: '5px', color: micTestVolume > 0.1 ? 'var(--ok)' : 'var(--muted)' }} />
+                            Live signal: <strong>{Math.round(micTestVolume * 100)}%</strong> {micTestDb > -90 ? `(${micTestDb} dBFS)` : ''}
+                          </span>
+                          <span>Peak: <strong>{Math.round(micPeakVolume * 100)}%</strong></span>
+                        </div>
+                        <div className="mic-meter-track">
+                          <div
+                            style={{
+                              width: `${Math.min(100, micTestVolume * 100)}%`,
+                              height: '100%',
+                              background: micTestVolume > 0.85 ? 'var(--danger-dot)' : micTestVolume > 0.65 ? 'var(--warn-dot)' : micTestVolume > 0.08 ? 'var(--ok-dot)' : 'var(--muted)',
+                              transition: 'width 40ms ease-out',
+                            }}
+                          />
+                        </div>
+                        <span className="muted" style={{ fontSize: 'var(--text-xs)' }}>
+                          {micTestVolume < 0.03
+                            ? 'No signal — speak or check if muted.'
+                            : micTestVolume < 0.2
+                              ? 'Low volume — speak closer or raise Windows input gain.'
+                              : micTestVolume <= 0.85
+                                ? 'Optimal speech level.'
+                                : 'Very loud — watch for clipping.'}
+                        </span>
+                      </div>
+                    )}
+
+                    {isRecordingQualitySample && (
+                      <div className="v2-alert v2-alert-danger" role="status">
+                        <span>Speak naturally ({qualityCountdown}s left): “Owlio dictation is working smoothly on my Windows PC.”</span>
+                      </div>
+                    )}
+
+                    {!isRecordingQualitySample && qualitySampleUrl && qualityMetrics && (
+                      <div className="mic-meter-box">
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+                          <StatusPill
+                            tone={qualityMetrics.status === 'optimal' ? 'ready' : qualityMetrics.status === 'silent' ? 'danger' : 'warn'}
+                            label={qualityMetrics.verdict}
+                          />
+                          <button type="button" className={`btn btn-sm ${qualityIsPlaying ? 'btn-danger' : 'btn-secondary'}`} onClick={handleToggleQualityPlayback}>
+                            {qualityIsPlaying ? <Pause size={13} /> : <Play size={13} />}
+                            <span>{qualityIsPlaying ? 'Stop' : 'Listen'}</span>
+                          </button>
+                        </div>
+                        <div className="mic-metrics-grid">
+                          <div className="mic-metric-chip"><span>Peak</span><strong>{qualityMetrics.peakDb} dBFS</strong></div>
+                          <div className="mic-metric-chip"><span>Speech</span><strong>{qualityMetrics.speechRmsDb} dBFS</strong></div>
+                          <div className="mic-metric-chip"><span>Noise floor</span><strong>{qualityMetrics.noiseFloorDb} dBFS</strong></div>
+                          <div className="mic-metric-chip"><span>SNR</span><strong>~{qualityMetrics.snr} dB</strong></div>
+                        </div>
+                      </div>
+                    )}
+                  </SettingRow>
+
+                  <SettingRow
+                    title="Noise suppression"
+                    description="Reduces steady background hum from fans or AC."
+                    control={
+                      <ToggleSwitch
+                        ariaLabel="Noise suppression"
+                        checked={settings.micNoiseSuppression !== false}
+                        onChange={(checked) => {
+                          setSettings((previous: any) => ({ ...previous, micNoiseSuppression: checked }));
+                          void persistPatch({ micNoiseSuppression: checked });
+                          if (isTestingMic) void startLiveMicTest({ noiseSuppression: checked });
+                        }}
+                      />
+                    }
+                  />
+                  <SettingRow
+                    title="Auto gain control (AGC)"
+                    description="Automatically boosts quiet speech and levels volume."
+                    control={
+                      <ToggleSwitch
+                        ariaLabel="Auto gain control"
+                        checked={settings.micAutoGainControl !== false}
+                        onChange={(checked) => {
+                          setSettings((previous: any) => ({ ...previous, micAutoGainControl: checked }));
+                          void persistPatch({ micAutoGainControl: checked });
+                          if (isTestingMic) void startLiveMicTest({ autoGainControl: checked });
+                        }}
+                      />
+                    }
+                  />
+                  <SettingRow
+                    title="Echo cancellation"
+                    description="Filters speaker feedback during dictation or meetings."
+                    control={
+                      <ToggleSwitch
+                        ariaLabel="Echo cancellation"
+                        checked={settings.micEchoCancellation !== false}
+                        onChange={(checked) => {
+                          setSettings((previous: any) => ({ ...previous, micEchoCancellation: checked }));
+                          void persistPatch({ micEchoCancellation: checked });
+                          if (isTestingMic) void startLiveMicTest({ echoCancellation: checked });
+                        }}
+                      />
+                    }
+                  />
+                </SettingGroup>
+
+                <SettingGroup title="System & recordings">
+                  <SettingRow
+                    title="Start with Windows"
+                    description={!startupStatus ? 'Checking startup status…' : !startupStatus.supported ? 'Available in the installed Windows app.' : startupStatus.error || 'Launches minimized with your floating bar ready.'}
+                    htmlFor="start-with-windows"
+                    control={
+                      <ToggleSwitch
+                        id="start-with-windows"
+                        ariaLabel="Start Owlio when I sign in to Windows"
+                        checked={settings.startWithWindows === true}
+                        disabled={!startupStatus?.supported || !!startupStatus.error}
+                        onChange={(startWithWindows) => {
+                          setSettings((previous: any) => ({ ...previous, startWithWindows }));
+                          void persistPatch({ startWithWindows });
+                        }}
+                      />
+                    }
+                  />
+                  <SettingRow
+                    title="Save audio recordings"
+                    description="Keep audio for 7 days for playback and retry on Home."
+                    control={
+                      <ToggleSwitch
+                        ariaLabel="Save audio recordings"
+                        checked={settings.retainAudio !== false}
+                        onChange={(retainAudio) => {
+                          setSettings((previous: any) => ({ ...previous, retainAudio }));
+                          void persistPatch({ retainAudio });
+                        }}
+                      />
+                    }
+                  />
+                </SettingGroup>
+              </section>
+            )}
+
+            {/* ================= SETTINGS: APPEARANCE STUDIO ================= */}
+            {activeTab === 'appearance' && (
+              <section className="v2-page v2-page-settings" aria-label="Appearance">
+                <div className="v2-page-header">
+                  <div>
+                    <h1 className="page-title">Appearance</h1>
+                    <p className="page-description">Customize your floating bar companion and color theme.</p>
+                  </div>
                 </div>
-                <p style={{ fontSize: 'var(--text-xs)', color: 'var(--c-5b5357)', marginTop: '4px' }}>
-                  Tip: If using an external USB audio interface (like USB-UAC AP) or studio condenser mic, turning off Noise suppression, Auto Gain Control, and Echo cancellation prevents browser DSP from suppressing your voice.
-                </p>
-              </div>
-            </div>
+                <AppearanceSettings
+                  design={settings.barDesign}
+                  onSaved={(barDesign) => {
+                    setSettings((previous: any) => ({ ...previous, barDesign }));
+                    void persistPatch({ barDesign });
+                  }}
+                  theme={settings.theme || 'system'}
+                  onThemeChange={chooseTheme}
+                  onShowBar={() => void (window as any).api.showFloatingBar().catch((error: Error) => setSaveError(error.message))}
+                />
+              </section>
+            )}
 
-            <ShortcutSettings shortcut={settings.hotkey} mode={settings.mode}
-              onShortcutChange={(hotkey) => setSettings((previous: any) => ({ ...previous, hotkey }))}
-              onModeChange={(mode) => setSettings((previous: any) => ({ ...previous, mode }))} />
-
-            <AppearanceSettings design={settings.barDesign} onSaved={barDesign => setSettings((previous:any)=>({...previous,barDesign}))} />
-
-            <div className="card">
-              <h3 style={{ fontSize: 'var(--text-lg)', fontWeight: 600 }}>Recording history</h3>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: 'var(--text-md)' }}>
-                <input type="checkbox" checked={settings.retainAudio !== false} onChange={(e) => setSettings({ ...settings, retainAudio: e.target.checked })} />
-                Save audio recordings
-              </label>
-              <p style={{ fontSize: 'var(--text-xs)', color: 'var(--c-746f6b)', marginTop: '4px' }}>Keep recordings for 7 days for playback on Home, then delete them. Turn off to keep transcripts only.</p>
-            </div>
-            <PrivacySettings/>
-          </section>
+            {/* ================= SETTINGS: ACCOUNT ================= */}
+            {activeTab === 'account' && <AccountPrivacy onContinue={() => setActiveTab('dictation')} onAdmin={() => setActiveTab('admin')} />}
+            {activeTab === 'admin' && <AdminDashboard onBack={() => setActiveTab('account')} />}
+          </>
         )}
-        {settings.setupCompleted !== false && SETUP_PAGES.includes(activeTab) && (() => {
-          const index = SETUP_STEPS.findIndex(step => step.tab === (activeTab === 'admin' ? 'account' : activeTab));
-          const previous = SETUP_STEPS[index - 1], next = SETUP_STEPS[index + 1];
-          return <div className="setup-step-footer">
-            {previous ? <button className="btn btn-secondary" onClick={() => setActiveTab(previous.tab)}><ArrowLeft size={16}/><span>{previous.label}</span></button> : <span/>}
-            {next ? <button className="btn btn-primary" onClick={() => setActiveTab(next.tab)}><span>Next: {next.label}</span><ArrowRight size={16}/></button>
-              : <button className="btn btn-primary" onClick={() => setActiveTab('setup')}><Check size={16}/><span>Done</span></button>}
-          </div>;
-        })()}
-        </>}
-      </div>
+
+        {/* Quiet Floating Save Toast */}
+        {(saving || justSaved) && (
+          <div className="v2-toast" role="status" aria-live="polite">
+            <Check size={14} />
+            <span>{saving ? 'Saving…' : 'Saved'}</span>
+          </div>
+        )}
+      </main>
     </div>
   );
 };

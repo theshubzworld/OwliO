@@ -235,7 +235,15 @@ function createDashboardWindow(tab?: 'settings' | 'notetaker' | 'dictation' | 'a
 
   const prodPath = path.join(__dirname, '../renderer/index.html');
   dashboardWindow.loadFile(prodPath, { query: { view: 'dashboard', ...(tab ? { tab } : {}) } });
-  if (minimized) dashboardWindow.once('ready-to-show', () => { dashboardWindow?.showInactive(); dashboardWindow?.minimize(); });
+  dashboardWindow.once('ready-to-show', () => {
+    if (minimized) {
+      dashboardWindow?.showInactive();
+      dashboardWindow?.minimize();
+    } else {
+      dashboardWindow?.show();
+      dashboardWindow?.focus();
+    }
+  });
 
   dashboardWindow.on('closed', () => {
     dashboardWindow = null;

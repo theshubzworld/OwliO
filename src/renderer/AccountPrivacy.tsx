@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { BarChart3, LogOut, ShieldCheck, UserRound } from 'lucide-react';
+import { BarChart3, ChevronDown, LogOut, ShieldCheck } from 'lucide-react';
 import { accountAccessError } from '../shared/accountAccess';
 import { TERMS_DOCUMENT, PRIVACY_DOCUMENT, TERMS_VERSION, PRIVACY_VERSION, POLICY_HASH, LEGAL_REVIEWED } from '../shared/legal';
+import { SettingGroup, SettingRow, StatusPill } from './ui';
 import type {
   AccountStatus,
   AdminMetrics,
@@ -47,34 +48,78 @@ export function UsageConsent({ compact = false }: { compact?: boolean }) {
     const timer = setInterval(refresh, 15000);
     return () => { active = false; clearInterval(timer); unsubscribe(); };
   }, []);
-  return <section className="card usage-consent" aria-labelledby="usage-consent-heading">
-    <div className="shortcut-heading"><ShieldCheck size={20}/><h3 id="usage-consent-heading">Usage reporting</h3></div>
-    <p>Owlio is free to use with no account. In guest mode nothing is reported. If you choose to sign in, basic usage reporting is part of the account terms.</p>
-    <p className="muted">Reporting includes activity counts, model and language categories, processing times, audio duration, word counts, app and Windows versions, and success or failure counts.</p>
-    <p className="muted">No audio, dictated or selected text, commands, API keys, window titles, or account email is included in usage events. Events use a random installation ID and expire after 90 days.</p>
-    <p className="muted">Reporting starts only after sign-in and terms acceptance. Sign out at any time to stop reporting and keep using Owlio as a guest. Account and acceptance records are stored separately.</p>
-    {!compact && <p className="muted" role="status">{!status ? 'Checking reporting status…' : status.enabled ? `Reporting active · ${status.queued} events waiting` : 'Not reporting. Guest mode and unverified accounts send no usage data.'}</p>}
-  </section>;
+  return (
+    <SettingGroup title="Privacy & usage reporting">
+      <SettingRow
+        title={
+          <>
+            <ShieldCheck size={16} />
+            <span>Usage reporting</span>
+            {!compact && status && (
+              <StatusPill tone={status.enabled ? 'accent' : 'ready'} label={status.enabled ? `Active · ${status.queued} queued` : 'Off (Guest mode)'} />
+            )}
+          </>
+        }
+        description="In guest mode nothing is reported. Audio, transcripts, commands, API keys, and window titles are never included."
+      />
+    </SettingGroup>
+  );
 }
 
 function TermsAgreement({ status, busy, accept }: { status: AccountStatus | null; busy: boolean; accept: () => void }) {
   const [confirmed, setConfirmed] = useState(false);
   useEffect(() => { setConfirmed(false); }, [status?.user?.id]);
   const accepted = !!status?.access?.termsAccepted && status.access.termsVersion === TERMS_VERSION && status.access.privacyVersion === PRIVACY_VERSION && status.access.policyHash === POLICY_HASH;
-  return <section className="card terms-agreement" aria-labelledby="terms-heading">
-    <h3 id="terms-heading">{accepted ? 'Your agreement' : status?.user ? 'Review and accept to continue' : 'Account terms'}</h3>
-    {!LEGAL_REVIEWED && <p className="account-notice">Draft preview — these documents are awaiting owner review before public release.</p>}
-    <p>You can use Owlio without an account. Signing in is optional; accounts require agreement to the Terms of Use and acknowledgement of the Privacy Notice, including basic usage reporting for signed-in accounts.</p>
-    {[TERMS_DOCUMENT, PRIVACY_DOCUMENT].map(doc => <details key={doc.title} className="settings-disclosure legal-document">
-      <summary>{doc.title} · {doc.version}</summary>
-      <div className="legal-document-body">{doc.sections.map(section => <section key={section.title}><h4>{section.title}</h4><p>{section.text}</p></section>)}</div>
-    </details>)}
-    {accepted ? <p role="status">Accepted version {TERMS_VERSION}{status?.access?.acceptedAt ? ' on ' + new Date(status.access.acceptedAt).toLocaleString() : ''}. Signing out returns you to guest mode.</p> : <>
-      <label className="usage-choice"><input id="terms-acceptance" type="checkbox" checked={confirmed} disabled={busy || !status?.user || status.access?.blocked} onChange={event => setConfirmed(event.target.checked)}/><span>I accept the Terms of Use and acknowledge the Privacy Notice, including basic usage reporting while I am signed in.</span></label>
-      <button className="btn btn-primary" id="accept-terms" disabled={!confirmed || busy || !status?.user || status.access?.blocked} onClick={accept}>{busy ? 'Saving…' : 'Accept and continue'}</button>
-      {!status?.user && <p className="muted">Only needed if you sign in. You are using Owlio as a guest: no account, no usage reporting.</p>}
-    </>}
-  </section>;
+  return (
+    <SettingGroup title="Terms & privacy">
+      {[TERMS_DOCUMENT, PRIVACY_DOCUMENT].map((doc) => (
+        <details key={doc.title} className="v2-disclosure">
+          <summary>
+            <div>
+              {doc.title}
+              <span className="v2-disclosure-meta">Version {doc.version}</span>
+            </div>
+            <ChevronDown size={16} className="v2-chevron" />
+          </summary>
+          <div className="v2-disclosure-body">
+            <div className="legal-document-body">
+              {doc.sections.map((section) => (
+                <section key={section.title}>
+                  <h4>{section.title}</h4>
+                  <p>{section.text}</p>
+                </section>
+              ))}
+            </div>
+          </div>
+        </details>
+      ))}
+      <SettingRow
+        title={accepted ? 'Agreement accepted' : 'Account agreement'}
+        description={
+          accepted
+            ? `Accepted version ${TERMS_VERSION}${status?.access?.acceptedAt ? ' on ' + new Date(status.access.acceptedAt).toLocaleDateString() : ''}. Signing out returns to guest mode.`
+            : !status?.user
+              ? 'Only needed if you sign in. Guest mode requires no agreement.'
+              : 'Required to use a signed-in account.'
+        }
+      >
+        {!LEGAL_REVIEWED && <div className="v2-alert v2-alert-warn">Draft preview — awaiting owner review.</div>}
+        {!accepted && status?.user && (
+          <>
+            <label className="usage-choice">
+              <input id="terms-acceptance" type="checkbox" checked={confirmed} disabled={busy || status.access?.blocked} onChange={(event) => setConfirmed(event.target.checked)} />
+              <span>I accept the Terms of Use and Privacy Notice, including basic usage reporting while signed in.</span>
+            </label>
+            <div>
+              <button className="btn btn-primary" id="accept-terms" disabled={!confirmed || busy || status.access?.blocked} onClick={accept}>
+                {busy ? 'Saving…' : 'Accept and continue'}
+              </button>
+            </div>
+          </>
+        )}
+      </SettingRow>
+    </SettingGroup>
+  );
 }
 
 export function AccountPrivacy({
@@ -134,88 +179,85 @@ export function AccountPrivacy({
     });
   const disabled = busy || !!status?.signingIn || !status?.configured;
   return (
-    <div className="settings-page account-page">
-      <div className="settings-page-heading">
-        <span className="settings-eyebrow">Free app · Account optional</span>
-        <h1 className="page-title">Account &amp; privacy</h1>
-        <p>
-          Owlio works fully as a guest, with no account and no usage reporting. Sign in only if you want an account; accounts accept the Terms of Use and Privacy Notice, including basic usage reporting.
-        </p>
-      </div>
-      <section className="card account-card" aria-labelledby="account-heading">
-        <div className="shortcut-heading">
-          <UserRound size={20} />
-          <h3 id="account-heading">
-            {status?.user ? 'Your account' : 'Sign in to Owlio'}
-          </h3>
+    <section className="v2-page v2-page-settings account-page" aria-label="Account and privacy">
+      <div className="v2-page-header">
+        <div>
+          <h1 className="page-title">Account &amp; Privacy</h1>
+          <p className="page-description">Account optional. Use Owlio as a guest with zero usage reporting.</p>
         </div>
-        {!status ? (
-          <p className="muted" role="status">
-            Checking your account…
-          </p>
-        ) : status.user ? (
-          <>
-            <p className="account-email">{status.user.email || 'Signed in'}</p>
-            {status.access?.blocked && (
-              <div className="account-notice" role="alert">
-                <strong>This account is suspended</strong>
-                <p>
-                  {status.access.reason ||
-                    'The administrator has suspended access for this account.'}
-                </p>
-                <p>Contact the administrator to restore access, or sign out to keep using Owlio as a guest.</p>
-              </div>
-            )}
-            {status.access?.offline && (
-              <p className="muted">
-                Access checks are offline. A verified account with accepted terms can use local features for up to 24 hours after its last successful check.
-              </p>
-            )}
-            <p className="muted">
-              Your account is connected. History, dictionary, settings, and
-              provider keys stay on this computer. Cloud sync is not enabled.
-            </p>
-            <button
-              className="btn btn-secondary"
-              disabled={busy}
-              onClick={() => {
-                void run(async () => {
-                  const next = await api().signOut();
-                  if (mounted.current) {
-                    setStatus(next);
-                    setSentTo('');
-                    setCode('');
-                  }
-                });
-              }}
-            >
-              <LogOut size={16} />
-              Sign out on this computer
-            </button>
-          </>
-        ) : (
-          <>
-            {!status.configured && (
-              <p className="account-notice">
-                Account services are not configured in this build. Owlio runs in guest mode with every local feature and no usage reporting.
-              </p>
-            )}
-            <button
-              className="btn btn-secondary google-signin"
-              disabled={disabled || status.emailLinkPending}
-              onClick={() => {
-                void run(async () => {
-                  const next = await api().signInGoogle();
-                  if (mounted.current) setStatus(next);
-                });
-              }}
-            >
-              Continue with Google
-            </button>
-            <p className="muted">
-              Or receive a sign-in link by email. Custom email templates may
-              provide a numeric code instead.
-            </p>
+        {status?.user && (
+          <button
+            className="btn btn-secondary btn-sm"
+            disabled={busy}
+            onClick={() => {
+              void run(async () => {
+                const next = await api().refreshAccountAccess();
+                if (mounted.current) setStatus(next);
+              });
+            }}
+          >
+            Refresh access
+          </button>
+        )}
+      </div>
+
+      <SettingGroup title="Account">
+        <SettingRow
+          title={status?.user ? status.user.email || 'Signed in' : 'Guest mode'}
+          description={
+            !status
+              ? 'Checking account status…'
+              : status.user
+                ? 'History, dictionary, settings, and API keys stay local on this computer.'
+                : 'Sign in with Google or email only if you want an account.'
+          }
+          control={
+            status?.user ? (
+              <button
+                className="btn btn-secondary btn-sm"
+                disabled={busy}
+                onClick={() => {
+                  void run(async () => {
+                    const next = await api().signOut();
+                    if (mounted.current) {
+                      setStatus(next);
+                      setSentTo('');
+                      setCode('');
+                    }
+                  });
+                }}
+              >
+                <LogOut size={14} />
+                <span>Sign out</span>
+              </button>
+            ) : (
+              <button
+                className="btn btn-secondary btn-sm google-signin"
+                disabled={disabled || !!status?.emailLinkPending}
+                onClick={() => {
+                  void run(async () => {
+                    const next = await api().signInGoogle();
+                    if (mounted.current) setStatus(next);
+                  });
+                }}
+              >
+                Continue with Google
+              </button>
+            )
+          }
+        >
+          {status?.user && status.access?.blocked && (
+            <div className="v2-alert v2-alert-danger" role="alert">
+              {status.access.reason || 'This account is suspended. Sign out to continue as a guest.'}
+            </div>
+          )}
+          {status?.user && status.access?.offline && (
+            <p className="muted">Offline — verified accounts keep local access for up to 24 hours.</p>
+          )}
+          {!status?.user && status && !status.configured && (
+            <p className="muted">Account services are not configured in this build.</p>
+          )}
+          {!status?.user && (
             <form
               className="account-form"
               onSubmit={(event) => {
@@ -231,29 +273,31 @@ export function AccountPrivacy({
                   : send());
               }}
             >
-              <label htmlFor="account-email">Email address</label>
-              <input
-                className="input"
-                id="account-email"
-                type="email"
-                autoComplete="email"
-                maxLength={254}
-                required
-                value={email}
-                disabled={disabled || !!sentTo}
-                onChange={(event) => setEmail(event.target.value)}
-              />
+              <div className="inline-save-row">
+                <input
+                  className="input"
+                  id="account-email"
+                  aria-label="Email address"
+                  placeholder="Or enter email for a sign-in link…"
+                  type="email"
+                  autoComplete="email"
+                  maxLength={254}
+                  required
+                  value={email}
+                  disabled={disabled || !!sentTo}
+                  onChange={(event) => setEmail(event.target.value)}
+                />
+                <button className="btn btn-primary btn-sm" type="submit" disabled={disabled}>
+                  {busy ? 'Please wait…' : sentTo ? 'Verify' : 'Send link'}
+                </button>
+              </div>
               {sentTo && (
-                <>
-                  <p className="muted" role="status">
-                    Sign-in email sent to {sentTo}. Open its link on this
-                    computer while Owlio stays open. If it contains a code,
-                    enter it below. Check your spam folder too.
-                  </p>
-                  <label htmlFor="account-code">Email code</label>
+                <div className="inline-save-row">
                   <input
                     className="input"
                     id="account-code"
+                    aria-label="Email code"
+                    placeholder="Enter 6–8 digit code if emailed…"
                     inputMode="numeric"
                     autoComplete="one-time-code"
                     pattern="[0-9]{6,8}"
@@ -262,27 +306,10 @@ export function AccountPrivacy({
                     required
                     value={code}
                     disabled={disabled}
-                    onChange={(event) =>
-                      setCode(event.target.value.replace(/\D/g, ''))
-                    }
+                    onChange={(event) => setCode(event.target.value.replace(/\D/g, ''))}
                   />
-                </>
-              )}
-              <div className="account-actions">
-                <button
-                  className="btn btn-primary"
-                  type="submit"
-                  disabled={disabled}
-                >
-                  {busy
-                    ? 'Please wait…'
-                    : sentTo
-                      ? 'Verify and sign in'
-                      : 'Send sign-in email'}
-                </button>
-                {sentTo && (
                   <button
-                    className="btn btn-secondary"
+                    className="btn btn-ghost btn-sm"
                     type="button"
                     disabled={disabled}
                     onClick={() => {
@@ -296,85 +323,77 @@ export function AccountPrivacy({
                       });
                     }}
                   >
-                    Use another email / resend
+                    Resend
                   </button>
-                )}
-              </div>
+                </div>
+              )}
             </form>
-            <p className="muted">
-              Signing in sends your email and authentication details to the
-              configured account service. Usage reporting starts only after you explicitly accept the terms.
-            </p>
-          </>
-        )}
-        {(status?.signingIn || status?.emailLinkPending) && (
-          <div className="account-actions">
-            <p role="status">
-              {status.emailLinkPending
-                ? 'Waiting for your email link or code.'
-                : 'Complete sign-in in your browser.'}
-            </p>
-            <button
-              className="btn btn-secondary"
-              disabled={busy}
-              onClick={() => {
-                void run(async () => {
-                  const next = await api().cancelSignIn();
-                  if (mounted.current) {
-                    setStatus(next);
-                    setSentTo('');
-                    setCode('');
-                  }
-                });
-              }}
-            >
-              Cancel sign-in
-            </button>
-          </div>
-        )}
-        {(error || status?.error) && (
-          <p className="shortcut-error" role="alert">
-            {error || status?.error}
-          </p>
-        )}
-        {!status?.user && status?.error && (
-          <button
-            className="btn btn-secondary"
-            disabled={busy}
-            onClick={() => {
-              void run(async () => {
-                const next = await api().signOut();
-                if (mounted.current) setStatus(next);
-              });
-            }}
-          >
-            Clear saved sign-in
-          </button>
-        )}
-      </section>
-      {status?.user && accountAccessError(status) && !status.access?.blocked && <p className="account-notice" role="status">{accountAccessError(status)}</p>}
-      <TermsAgreement status={status} busy={busy} accept={() => { void run(async () => { const next = await api().acceptTerms(true); if (mounted.current) setStatus(next); }); }}/>
-      {status?.user && <button className="btn btn-secondary" disabled={busy} onClick={() => { void run(async () => { const next = await api().refreshAccountAccess(); if (mounted.current) setStatus(next); }); }}>Refresh account access</button>}
-      {!accountAccessError(status) && <button className="btn btn-secondary account-continue" disabled={busy} onClick={onContinue}>Back to dictation</button>}
+          )}
+          {(status?.signingIn || status?.emailLinkPending) && (
+            <div className="inline-save-row">
+              <span className="muted" role="status">
+                {status.emailLinkPending ? 'Waiting for email link or code…' : 'Complete sign-in in your browser…'}
+              </span>
+              <button
+                className="btn btn-secondary btn-sm"
+                disabled={busy}
+                onClick={() => {
+                  void run(async () => {
+                    const next = await api().cancelSignIn();
+                    if (mounted.current) {
+                      setStatus(next);
+                      setSentTo('');
+                      setCode('');
+                    }
+                  });
+                }}
+              >
+                Cancel
+              </button>
+            </div>
+          )}
+          {(error || status?.error) && (
+            <div className="v2-alert v2-alert-danger" role="alert">
+              {error || status?.error}
+            </div>
+          )}
+        </SettingRow>
+      </SettingGroup>
+
+      <TermsAgreement
+        status={status}
+        busy={busy}
+        accept={() => {
+          void run(async () => {
+            const next = await api().acceptTerms(true);
+            if (mounted.current) setStatus(next);
+          });
+        }}
+      />
+
       <UsageConsent />
-      <section className="card">
-        <div className="shortcut-heading">
-          <BarChart3 size={20} />
-          <h3>Owner dashboard</h3>
-        </div>
-        <p className="muted">
-          Aggregate usage reports and account controls are available to
-          administrators authorized by the project owner.
-        </p>
-        <button
-          className="btn btn-secondary"
-          disabled={busy || !status?.user || !!accountAccessError(status)}
-          onClick={onAdmin}
-        >
-          Open admin dashboard
-        </button>
-      </section>
-    </div>
+
+      <SettingGroup title="Administration">
+        <SettingRow
+          title={
+            <>
+              <BarChart3 size={16} />
+              <span>Owner dashboard</span>
+            </>
+          }
+          description="Aggregate usage reports and account controls for authorized administrators."
+          control={
+            <button
+              className="btn btn-secondary btn-sm"
+              disabled={busy || !status?.user || !!accountAccessError(status)}
+              onClick={onAdmin}
+            >
+              Open
+            </button>
+          }
+        />
+      </SettingGroup>
+    </section>
   );
 }
 
@@ -420,14 +439,14 @@ export function AdminDashboard({ onBack }: { onBack: () => void }) {
   }, [days, refresh]);
   const number = (value: number) => value.toLocaleString();
   return (
-    <div className="settings-page admin-page">
-      <div className="settings-page-heading">
-        <span className="settings-eyebrow">Owner dashboard</span>
-        <h1 className="page-title">Usage overview</h1>
-        <p>
-          Reporting installations are counted only after sign-in and terms acceptance. Counts are
-          approximate and do not represent all downloads or unique people.
-        </p>
+    <div className="v2-page v2-page-home admin-page">
+      <div className="v2-page-header">
+        <div>
+          <h1 className="page-title">Owner dashboard</h1>
+          <p className="page-description">
+            Reporting installations are counted only after sign-in and terms acceptance. Counts are approximate and do not represent all downloads or unique people.
+          </p>
+        </div>
       </div>
       <div className="account-actions">
         <button className="btn btn-secondary" onClick={onBack}>

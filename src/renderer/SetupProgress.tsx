@@ -31,7 +31,7 @@ export function SetupProgress({status,onCancel}:{status:LocalSetupStatus;onCance
     {running&&!measured&&<p className="muted">{['libraries','pytorch'].includes(status.stage)?'Library downloads and installation can take several minutes, especially for NVIDIA support.':'This step does not report a completion percentage.'} Remaining time is unavailable for this step.</p>}
     {running&&quiet!==undefined&&<p className={waiting?'model-warning':'muted'}>{waiting?`No new installer output for ${setupDuration(quiet)}. It may still be unpacking or checking libraries. Open details to inspect the last activity; this does not confirm a stall.`:`Last activity ${setupDuration(quiet)} ago`}</p>}
     {status.error&&<p className="shortcut-error" role="alert">{status.error}</p>}
-    {!!status.log.length&&<details><summary>Installation details</summary><pre>{status.log.join('\n')}</pre></details>}
+    {!!status.log.length&&<details className="v2-disclosure v2-disclosure-inset"><summary><span>Installation details</span></summary><div className="v2-disclosure-body"><pre>{status.log.join('\n')}</pre></div></details>}
     {running&&<button type="button" className="btn btn-secondary" disabled={status.stage==='connecting'} onClick={onCancel}>Cancel setup</button>}
   </div>;
 }

@@ -1,29 +1,75 @@
-import React, {useEffect,useState} from 'react';
-import type {AppSettings} from '../main/store';
-import type {LocalSetupStatus} from '../shared/localSetup';
-import {LocalModels} from './LocalModels';
-import {LocalSetupPanel} from './LocalSetup';
+import React, { useEffect, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
+import type { AppSettings } from '../main/store';
+import type { LocalSetupStatus } from '../shared/localSetup';
+import { LocalModels } from './LocalModels';
+import { LocalSetupPanel } from './LocalSetup';
+import { SettingGroup } from './ui';
 
-export function LocalSpeechSettings({settings,currentModel,onChange,onConnected,onOpenWizard}:{settings:AppSettings;currentModel?:string;onChange:(patch:Partial<AppSettings>)=>void;onConnected:(patch:Partial<AppSettings>)=>void;onOpenWizard:()=>void}) {
-  const [status,setStatus]=useState<LocalSetupStatus|null>(null);
-  const [error,setError]=useState('');
-  useEffect(()=>{
-    let alive=true;
-    const accept=(next:LocalSetupStatus)=>{if(alive)setStatus(previous=>(previous?.revision||0)>(next.revision||0)?previous:next);};
-    const api=(window as any).api;
-    const off=api.onLocalSetupStatus(accept);
-    void api.getLocalSetup().then(accept).catch((error:Error)=>{if(alive)setError(error.message);});
-    return()=>{alive=false;off();};
-  },[]);
-  if(error)return <p role="alert">{error}</p>;
-  if(!status)return <p role="status">Checking local speech…</p>;
-  const manage=()=>{
-    const picker=document.querySelector<HTMLDetailsElement>('.models-page .model-picker');
-    if(picker){picker.open=true;picker.scrollIntoView({block:'center',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});picker.querySelector<HTMLSelectElement>('select')?.focus({preventScroll:true});}
-  };
-  const setup=<LocalSetupPanel hideProgress={status.runtimeConfigured} initialModel={settings.localSttModel} initialLanguage={settings.dictationLanguage} currentModel={currentModel} onConnected={onConnected} onManageModels={status.runtimeConfigured?manage:undefined} onOpenWizard={onOpenWizard}/>;
-  return status.runtimeConfigured?<>
-    <LocalModels section="speech" settings={settings} onSettingsChange={onChange} onModelReset={onConnected}/>
-    <details className="settings-disclosure settings-advanced"><summary>Advanced local speech<span>Repair, storage and diagnostics</span></summary>{setup}</details>
-  </>:setup;
+export function LocalSpeechSettings({
+  settings,
+  currentModel,
+  onChange,
+  onConnected,
+  onOpenWizard,
+  serverUrlControl,
+}: {
+  settings: AppSettings;
+  currentModel?: string;
+  onChange: (patch: Partial<AppSettings>) => void;
+  onConnected: (patch: Partial<AppSettings>) => void;
+  onOpenWizard: () => void;
+  serverUrlControl?: React.ReactNode;
+}) {
+  const [status, setStatus] = useState<LocalSetupStatus | null>(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let alive = true;
+    const accept = (next: LocalSetupStatus) => {
+      if (alive) setStatus((previous) => ((previous?.revision || 0) > (next.revision || 0) ? previous : next));
+    };
+    const api = (window as any).api;
+    const off = api.onLocalSetupStatus(accept);
+    void api.getLocalSetup().then(accept).catch((err: Error) => { if (alive) setError(err.message); });
+    return () => { alive = false; off(); };
+  }, []);
+
+  if (error) return <div className="v2-alert v2-alert-danger" role="alert">{error}</div>;
+  if (!status) return <p className="muted" role="status">Checking local speech…</p>;
+
+  const setup = (
+    <LocalSetupPanel
+      hideProgress={status.runtimeConfigured}
+      flat={status.runtimeConfigured}
+      initialModel={settings.localSttModel}
+      initialLanguage={settings.dictationLanguage}
+      currentModel={currentModel}
+      onConnected={onConnected}
+      onOpenWizard={onOpenWizard}
+    />
+  );
+
+  if (!status.runtimeConfigured) {
+    return <SettingGroup title="Local speech installation"><div className="v2-row">{setup}</div></SettingGroup>;
+  }
+
+  return (
+    <>
+      <LocalModels section="speech" settings={settings} onSettingsChange={onChange} onModelReset={onConnected} />
+      <SettingGroup title="Maintenance & storage">
+        <details className="v2-disclosure">
+          <summary>
+            <div>
+              Troubleshooting &amp; storage
+              <span className="v2-disclosure-meta">Repair speech package, change download folder, or rerun guided setup</span>
+            </div>
+            <ChevronDown size={16} className="v2-chevron" />
+          </summary>
+          <div className="v2-disclosure-body">{setup}</div>
+        </details>
+        {serverUrlControl}
+      </SettingGroup>
+    </>
+  );
 }

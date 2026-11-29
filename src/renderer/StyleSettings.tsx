@@ -8,7 +8,7 @@ const tones: {id:AppSettings['writingStyle'];title:string;description:string;exa
   {id:'code',title:'Technical',description:'In code editors and terminals, keep identifiers and symbols exactly. Other apps use natural punctuation.',example:'Pass userId to fetchUserProfile, then check the response.'},
 ];
 
-export function StyleSettings({settings,onChange,onOpenSettings}:{settings:AppSettings;onChange:(patch:Partial<AppSettings>)=>void;onOpenSettings:()=>void}) {
+export function StyleSettings({settings,onChange,onOpenSettings,secondaryExtras}:{settings:AppSettings;onChange:(patch:Partial<AppSettings>)=>void;onOpenSettings:()=>void;secondaryExtras?:React.ReactNode}) {
   const provider=settings.formattingProvider||'basic';
   const ai=provider!=='basic'&&settings.writingProvider!=='off';
   const gemini=ai&&settings.writingProvider==='gemini';
@@ -26,6 +26,7 @@ export function StyleSettings({settings,onChange,onOpenSettings}:{settings:AppSe
       </fieldset>
       <p className="muted">Examples are illustrative. Results depend on what you say.</p>
     </section>
+    <div className="style-secondary-grid">
     <section className="card" aria-labelledby="structure-heading">
       <h3 id="structure-heading">Cleanup &amp; structure{!gemini && <span className="needs-gemini">Needs Gemini</span>}</h3>
       <p className="muted">Gemini fixes punctuation, removes fillers and resolves spoken corrections while keeping your details.</p>
@@ -44,6 +45,8 @@ export function StyleSettings({settings,onChange,onOpenSettings}:{settings:AppSe
       <details className="settings-disclosure"><summary>How punctuation works</summary><p className="muted">These adjustments run locally. Code editors, terminals and multiline text keep their structure. Spacing and capitalization need reliable cursor information; final-period adjustments can run without it. Cursor text is not sent to Gemini cleanup.</p></details>
     </section>
     </details>
+    {secondaryExtras}
+    </div>
     <p className="style-save-note"><strong>Save settings</strong> applies all pending settings.</p>
   </>;
 }
