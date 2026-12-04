@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fcfaf7">
   <meta name="description" content="Owlio is a free Windows voice typing companion. Speak naturally in any text field and get polished text, on-device with local Whisper, in 100+ languages including Hinglish.">
+  <meta name="author" content="Shubz World (@theshubzworld)">
   <title>Owlio — Voice Typing for Windows</title>
 
   <!-- Social previews -->
@@ -334,6 +335,40 @@
     .faq-item summary { cursor: pointer; font-weight: 700; font-size: 1.03rem; user-select: none; }
     .faq-item p { margin-top: 12px; color: var(--ink-soft); font-size: 0.95rem; line-height: 1.65; }
 
+    /* More Apps */
+    .more-apps-card {
+      background: linear-gradient(135deg, #fff 0%, #fff8f3 100%);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-lg);
+      padding: 34px 38px;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 28px;
+      flex-wrap: wrap;
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease;
+    }
+    .more-apps-card:hover { transform: translateY(-3px); box-shadow: 0 28px 60px rgba(67, 37, 54, 0.14); }
+    .more-apps-left { display: flex; align-items: flex-start; gap: 22px; flex: 1 1 480px; min-width: 0; }
+    .more-apps-icon {
+      width: 68px; height: 68px; border-radius: 18px; background: #fffdf8;
+      border: 1px solid rgba(226, 216, 206, 0.95); padding: 10px; flex-shrink: 0;
+      box-shadow: var(--shadow-md); object-fit: contain;
+    }
+    .more-apps-info { min-width: 0; }
+    .more-apps-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+    .more-apps-title-row h3 { font-family: var(--font-display); font-size: 1.45rem; font-weight: 700; letter-spacing: -0.02em; }
+    .more-apps-badge {
+      font-family: var(--font-mono); font-size: 0.72rem; font-weight: 600;
+      padding: 3px 10px; border-radius: 99px; background: #f4ecf1; color: var(--plum);
+      border: 1px solid rgba(104, 45, 73, 0.16);
+    }
+    .more-apps-badge.green { background: #ecfdf5; color: var(--green); border-color: rgba(21, 128, 61, 0.2); }
+    .more-apps-info p { color: var(--ink-soft); font-size: 0.96rem; line-height: 1.6; max-width: 640px; }
+    .more-apps-actions { display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; }
+    .more-apps-actions .btn { min-height: 44px; padding: 10px 22px; font-size: 0.92rem; }
+
     /* Footer */
     .footer { padding: 48px 0 56px; border-top: 1px solid var(--line); }
     .footer-content { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px; }
@@ -342,6 +377,21 @@
     .footer-links { display: flex; gap: 22px; flex-wrap: wrap; }
     .footer-links a { color: var(--muted); font-size: 0.92rem; font-weight: 500; }
     .footer-links a:hover { color: var(--plum); }
+    .footer-maker {
+      margin-top: 22px; padding-top: 20px; border-top: 1px dashed var(--line);
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;
+    }
+    .maker-id { display: inline-flex; align-items: center; gap: 10px; font-size: 0.9rem; color: var(--muted); }
+    .maker-id strong { color: var(--ink); }
+    .maker-avatar { width: 28px; height: 28px; border-radius: 999px; border: 1.5px solid #dcd1c8; object-fit: cover; }
+    .maker-socials { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .social-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; border-radius: 999px;
+      border: 1px solid #dcd1c8; background: #fff; color: var(--ink);
+      font-family: var(--font-mono); font-size: 0.76rem; font-weight: 600;
+      box-shadow: var(--shadow-sm); transition: all 0.16s ease;
+    }
+    .social-pill:hover { border-color: var(--plum); color: var(--plum); transform: translateY(-1px); }
     .copyright { color: var(--muted); font-size: 0.85rem; margin-top: 20px; }
 
     /* Responsive */
@@ -365,6 +415,9 @@
       .mockup-stream { padding: 16px 18px; font-size: 1rem; }
       .hero-actions .btn { width: 100%; }
       .lang-box { padding: 22px 18px; }
+      .more-apps-card { padding: 24px 20px; }
+      .more-apps-left { flex-direction: column; gap: 14px; }
+      .more-apps-actions { flex-direction: row; flex-wrap: wrap; width: 100%; }
     }
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
@@ -387,6 +440,7 @@
         <a href="#languages">Languages</a>
         <a href="#privacy">Privacy</a>
         <a href="#faq">FAQ</a>
+        <a href="#more-apps">More Apps</a>
         <a class="nav-cta" href="https://github.com/theshubzworld/OwliO">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
           GitHub <span class="stars" id="stars"></span>
@@ -703,6 +757,43 @@
         </details>
       </div>
     </section>
+
+    <!-- More Apps -->
+    <section id="more-apps" class="wrap" style="padding-top: 24px;">
+      <div class="section-head" style="margin-bottom: 32px;">
+        <p class="section-eyebrow">More apps by Shubz World</p>
+        <h2 class="section-title">Another free, local-first Windows tool</h2>
+      </div>
+
+      <div class="more-apps-card">
+        <div class="more-apps-left">
+          <img class="more-apps-icon" src="assets/recordme-mark.svg" alt="Recordme icon" width="68" height="68">
+          <div class="more-apps-info">
+            <div class="more-apps-title-row">
+              <h3>Recordme</h3>
+              <span class="more-apps-badge">Screen Recorder &amp; Snip · Windows 10 / 11</span>
+              <span class="more-apps-badge green">Free · Apache 2.0</span>
+            </div>
+            <p>
+              A free Windows system-tray capture &amp; motion studio: smart auto-zoom screen recording with synced system audio, 5 ms freeze-frame screenshots with auto window snap, 13-tool Paint Studio, and 65 ms offline Windows OCR — no account and no subscription.
+            </p>
+            <div class="chip-row" style="margin-top: 14px;">
+              <span>Auto-Zoom &amp; Spring Cursors</span>
+              <span>5 ms Freeze-Frame Snip</span>
+              <span>65 ms Offline OCR</span>
+              <span>100% Local</span>
+            </div>
+          </div>
+        </div>
+        <div class="more-apps-actions">
+          <a class="btn btn-primary" href="https://theshubzworld.github.io/RecordME/" target="_blank" rel="noopener">
+            Visit Recordme Website
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+          </a>
+          <a class="btn btn-secondary" href="https://github.com/theshubzworld/RecordME" target="_blank" rel="noopener">GitHub Repo</a>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="footer">
@@ -714,12 +805,37 @@
       <nav class="footer-links" aria-label="Footer navigation">
         <a href="https://github.com/theshubzworld/OwliO">GitHub</a>
         <a href="https://github.com/theshubzworld/OwliO/releases">All releases</a>
+        <a href="https://theshubzworld.github.io/RecordME/" target="_blank" rel="noopener">Recordme</a>
         <a href="legal/terms-of-use.html">Terms of Use</a>
         <a href="legal/privacy-notice.html">Privacy Notice</a>
         <a href="mailto:shubzveo@gmail.com">Contact</a>
       </nav>
     </div>
     <div class="wrap">
+      <div class="footer-maker">
+        <div class="maker-id">
+          <img class="maker-avatar" src="https://avatars.githubusercontent.com/u/176368083?v=4&s=64" alt="Shubz World" width="28" height="28">
+          <span>Built by <strong>Shubz World</strong></span>
+        </div>
+        <div class="maker-socials">
+          <a class="social-pill" href="https://theinstadna.com" target="_blank" rel="noopener" aria-label="Website theinstadna.com">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            theinstadna.com
+          </a>
+          <a class="social-pill" href="https://github.com/theshubzworld" target="_blank" rel="noopener" aria-label="GitHub @theshubzworld">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55v-1.94c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.11 3.04.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.07.78 2.15v3.19c0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+            @theshubzworld
+          </a>
+          <a class="social-pill" href="https://instagram.com/theinstadna" target="_blank" rel="noopener" aria-label="Instagram @theinstadna">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+            @theinstadna
+          </a>
+          <a class="social-pill" href="https://instagram.com/shubz.ai.labs" target="_blank" rel="noopener" aria-label="Instagram @shubz.ai.labs">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+            @shubz.ai.labs
+          </a>
+        </div>
+      </div>
       <p class="copyright">© 2026 Owlio contributors. Owlio desktop source is licensed under the MIT License. Third-party speech models retain their respective open-weights licenses.</p>
     </div>
   </footer>

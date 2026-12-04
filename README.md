@@ -246,9 +246,15 @@ Packaged outputs will be created in `release-artifacts/<version>/`. See the [Dev
 
 ---
 
+## 🧩 More apps by Shubz World
+
+- **[Recordme](https://theshubzworld.github.io/RecordME/)** ([GitHub](https://github.com/theshubzworld/RecordME)) — Free Windows system-tray screen recorder, 5 ms freeze-frame screenshots with auto window snap, 13-tool Paint Studio, 65 ms offline Windows OCR, and smart auto-zoom motion editor.
+
+---
+
 <p align="center">
   <img src="assets/brand/owlio-icon-64.png" width="40" height="40" alt="Owlio icon">
   <br>
   <strong>Owlio</strong> · <em>Your voice. Your words. A little owl for your everyday writing.</em><br>
-  <sub>Crafted for Windows with ❤️ by the open-source community.</sub>
+  <sub>Crafted for Windows with ❤️ by <a href="https://github.com/theshubzworld">Shubz World (@theshubzworld)</a> · <a href="https://theinstadna.com">theinstadna.com</a> · Instagram: <a href="https://instagram.com/theinstadna">@theinstadna</a> · <a href="https://instagram.com/shubz.ai.labs">@shubz.ai.labs</a></sub>
 </p>
