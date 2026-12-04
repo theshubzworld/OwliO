@@ -11,6 +11,7 @@
   "bugs": {
     "url": "https://github.com/theshubzworld/OwliO/issues"
   },
+  "funding": "https://buymeacoffee.com/shubzworld",
   "main": "dist/main/main.js",
   "scripts": {
     "build:helper": "cd windows-helper && dotnet publish -c Release -r win-x64 --self-contained true -o bin/Release/net8.0-windows/publish",

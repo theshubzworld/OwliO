@@ -39,6 +39,7 @@ It runs **local speech models (Whisper, Bodhan Flex and Parakeet TDT)** on your 
 <p align="center">
   <a href="https://github.com/theshubzworld/OwliO/releases/latest"><img src="https://img.shields.io/github/v/release/theshubzworld/OwliO?style=flat-square&color=682d49&label=Windows%20Release" alt="Latest Release"></a>
   <a href="https://theshubzworld.github.io/OwliO/"><img src="https://img.shields.io/badge/Website-Live%20Demo-f59e6c?style=flat-square" alt="Website"></a>
+  <a href="https://buymeacoffee.com/shubzworld"><img src="https://img.shields.io/badge/%E2%98%95%20Buy%20Me%20a%20Coffee-Support%20Owlio-FFDD00?style=flat-square&logo=buy-me-a-coffee&logoColor=181920" alt="Buy Me a Coffee"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" alt="MIT License"></a>
   <a href="#-contributing"><img src="https://img.shields.io/badge/PRs-Welcome-brightgreen?style=flat-square" alt="PRs Welcome"></a>
 </p>
@@ -256,5 +257,5 @@ Packaged outputs will be created in `release-artifacts/<version>/`. See the [Dev
   <img src="assets/brand/owlio-icon-64.png" width="40" height="40" alt="Owlio icon">
   <br>
   <strong>Owlio</strong> · <em>Your voice. Your words. A little owl for your everyday writing.</em><br>
-  <sub>Crafted for Windows with ❤️ by <a href="https://github.com/theshubzworld">Shubz World (@theshubzworld)</a> · <a href="https://theinstadna.com">theinstadna.com</a> · Instagram: <a href="https://instagram.com/theinstadna">@theinstadna</a> · <a href="https://instagram.com/shubz.ai.labs">@shubz.ai.labs</a></sub>
+  <sub>Crafted for Windows with ❤️ by <a href="https://github.com/theshubzworld">Shubz World (@theshubzworld)</a> · <a href="https://theinstadna.com">theinstadna.com</a> · Instagram: <a href="https://instagram.com/theinstadna">@theinstadna</a> · <a href="https://instagram.com/shubz.ai.labs">@shubz.ai.labs</a> · <a href="https://buymeacoffee.com/shubzworld">☕ Buy Me a Coffee</a></sub>
 </p>
