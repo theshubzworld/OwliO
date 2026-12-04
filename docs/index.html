@@ -39,6 +39,10 @@
       --peach-soft: #fff3ec;
       --green: #15803d;
       --line: #ede5dd;
+      --surface-soft: #faf6f1;
+      --surface-pill: #f5eee7;
+      --surface-chip: #f4ecf1;
+      --topbar-bg: rgba(252, 250, 247, 0.85);
       --font-display: 'Outfit', system-ui, sans-serif;
       --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
       --font-mono: 'JetBrains Mono', ui-monospace, monospace;
@@ -47,6 +51,30 @@
       --shadow-sm: 0 4px 12px rgba(67, 37, 54, 0.04);
       --shadow-md: 0 12px 32px rgba(67, 37, 54, 0.08);
       --shadow-lg: 0 24px 56px rgba(67, 37, 54, 0.12);
+    }
+
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #110e14;
+      --card-bg: rgba(27, 22, 32, 0.92);
+      --card-border: rgba(245, 225, 235, 0.12);
+      --ink: #f7f1f4;
+      --ink-soft: #d5c7d0;
+      --muted: #a3929e;
+      --plum: #d47aa4;
+      --plum-hover: #e593b9;
+      --plum-glow: rgba(212, 122, 164, 0.22);
+      --peach: #f59e6c;
+      --peach-soft: rgba(245, 158, 108, 0.14);
+      --green: #4ade80;
+      --line: rgba(245, 225, 235, 0.11);
+      --surface-soft: #1a1520;
+      --surface-pill: #241d2b;
+      --surface-chip: rgba(212, 122, 164, 0.14);
+      --topbar-bg: rgba(17, 14, 20, 0.86);
+      --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.25);
+      --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.35);
+      --shadow-lg: 0 24px 56px rgba(0, 0, 0, 0.45);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -85,8 +113,8 @@
     .topbar-wrapper {
       position: sticky; top: 0; z-index: 100;
       backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-      background: rgba(252, 250, 247, 0.85);
-      border-bottom: 1px solid rgba(237, 229, 221, 0.7);
+      background: var(--topbar-bg);
+      border-bottom: 1px solid var(--line);
     }
     .topbar { height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
     .brand {
@@ -100,18 +128,63 @@
       background: var(--peach-soft); color: var(--plum);
       padding: 3px 8px; border-radius: 99px; border: 1px solid rgba(245, 158, 108, 0.35);
     }
-    .nav { display: flex; align-items: center; gap: 26px; }
+    .nav { display: flex; align-items: center; gap: 22px; }
     .nav a { color: var(--muted); font-weight: 500; font-size: 0.92rem; transition: color 0.15s ease; }
     .nav a:hover { color: var(--plum); }
+    .theme-btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 36px; height: 36px; border-radius: 99px;
+      border: 1px solid var(--card-border); background: var(--card-bg); color: var(--ink);
+      cursor: pointer; box-shadow: var(--shadow-sm); transition: all 0.2s ease;
+    }
+    .theme-btn:hover { border-color: var(--plum); color: var(--plum); transform: translateY(-1px); }
     .nav .nav-cta {
       display: inline-flex; align-items: center; gap: 8px;
-      border: 1px solid #dcd1c8; background: #fff; border-radius: 99px;
+      border: 1px solid var(--card-border); background: var(--card-bg); border-radius: 99px;
       color: var(--ink); padding: 7px 16px; font-weight: 600; box-shadow: var(--shadow-sm);
       transition: all 0.2s ease;
     }
     .nav .nav-cta:hover { border-color: var(--plum); color: var(--plum); transform: translateY(-1px); }
     .stars { font-family: var(--font-mono); font-size: 0.78rem; color: var(--plum); display: none; }
     .stars.on { display: inline; }
+
+    /* Dark theme overrides for legacy light-surface cards */
+    [data-theme="dark"] .hero-title { color: var(--ink); }
+    [data-theme="dark"] .hero-title span { color: var(--plum); }
+    [data-theme="dark"] .hero-lead { color: var(--muted); }
+    [data-theme="dark"] .hero-logo { filter: brightness(1.08) drop-shadow(0 6px 18px rgba(0, 0, 0, 0.35)); }
+    [data-theme="dark"] .btn-primary { background: linear-gradient(135deg, #8b3b62 0%, #682d49 100%); }
+    [data-theme="dark"] .btn-secondary { background: rgba(34, 27, 41, 0.85); border-color: var(--card-border); box-shadow: none; }
+    [data-theme="dark"] .btn-secondary:hover { background: rgba(45, 36, 54, 0.95); }
+    [data-theme="dark"] .pill-overlay-demo,
+    [data-theme="dark"] .mockup-stream,
+    [data-theme="dark"] .lang-box,
+    [data-theme="dark"] .faq-item,
+    [data-theme="dark"] .social-pill { background: var(--surface-soft); border-color: var(--card-border); }
+    [data-theme="dark"] .pill-shortcut,
+    [data-theme="dark"] .mockup-pill,
+    [data-theme="dark"] .lang-tag,
+    [data-theme="dark"] .meta-tag,
+    [data-theme="dark"] .chip-row span { background: var(--surface-pill); border-color: var(--card-border); color: var(--ink-soft); }
+    [data-theme="dark"] .lang-tag.highlight { background: var(--peach-soft); color: #f9b58b; border-color: rgba(245, 158, 108, 0.35); }
+    [data-theme="dark"] .bento-card.wide,
+    [data-theme="dark"] .download-card,
+    [data-theme="dark"] .more-apps-card { background: linear-gradient(135deg, #1b1620 0%, #231a26 100%); }
+    [data-theme="dark"] .bento-icon { background: rgba(212, 122, 164, 0.14); }
+    [data-theme="dark"] .languages-section { background: linear-gradient(180deg, transparent 0%, rgba(42, 31, 48, 0.5) 50%, transparent 100%); }
+    [data-theme="dark"] .lang-highlight-item,
+    [data-theme="dark"] .script-demo-box,
+    [data-theme="dark"] .script-bubble,
+    [data-theme="dark"] .expect-box { background: var(--surface-soft); border-color: var(--card-border); }
+    [data-theme="dark"] .script-bubble.result { background: rgba(212, 122, 164, 0.14); border-color: rgba(212, 122, 164, 0.3); color: #f2b7d4; }
+    [data-theme="dark"] .script-bubble.result small { color: #e2a4c2; }
+    [data-theme="dark"] .privacy-section { background: #121c16; border-color: rgba(74, 222, 128, 0.14); }
+    [data-theme="dark"] .privacy-wrap .lead,
+    [data-theme="dark"] .privacy-item span { color: #b5cbb9; }
+    [data-theme="dark"] .privacy-item { background: rgba(22, 34, 27, 0.88); border-color: rgba(74, 222, 128, 0.16); }
+    [data-theme="dark"] .privacy-item strong { color: #dcfce7; }
+    [data-theme="dark"] .more-apps-badge { background: rgba(212, 122, 164, 0.14); border-color: rgba(212, 122, 164, 0.25); }
+    [data-theme="dark"] .more-apps-badge.green { background: rgba(74, 222, 128, 0.14); border-color: rgba(74, 222, 128, 0.25); }
 
     /* Hero */
     .hero-section { padding: 68px 0 44px; text-align: center; }
@@ -310,6 +383,26 @@
     .privacy-item strong { display: block; color: #1f3b25; font-size: 1.02rem; margin-bottom: 4px; }
     .privacy-item span { font-size: 0.9rem; color: #4b6250; line-height: 1.55; }
 
+    /* Comparison Table */
+    .compare-card {
+      background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md); overflow-x: auto; max-width: 860px; margin: 0 auto;
+    }
+    .compare-table { width: 100%; border-collapse: collapse; min-width: 520px; }
+    .compare-table th, .compare-table td {
+      padding: 15px 22px; text-align: left; border-bottom: 1px solid var(--line); font-size: 0.94rem;
+    }
+    .compare-table thead th {
+      font-family: var(--font-display); font-size: 0.98rem; font-weight: 700;
+      background: var(--surface-soft); border-bottom: 1px solid var(--card-border);
+    }
+    .compare-table th.col-owlio, .compare-table td.col-owlio {
+      background: var(--surface-chip); font-weight: 600; color: var(--ink);
+    }
+    .compare-table thead th.col-owlio { color: var(--plum); }
+    .compare-table tbody tr:last-child td { border-bottom: none; }
+    .compare-note { text-align: center; font-size: 0.8rem; color: var(--muted); margin-top: 12px; }
+
     /* Download */
     .download-card {
       background: linear-gradient(135deg, #fff, #fffaf7); border: 1px solid var(--card-border);
@@ -438,9 +531,11 @@
       <nav class="nav" aria-label="Main navigation">
         <a href="#features">Features</a>
         <a href="#languages">Languages</a>
+        <a href="#compare">Compare</a>
         <a href="#privacy">Privacy</a>
         <a href="#faq">FAQ</a>
         <a href="#more-apps">More Apps</a>
+        <button type="button" id="theme-toggle" class="theme-btn" title="Toggle Light / Dark theme" aria-label="Toggle Light / Dark theme"></button>
         <a class="nav-cta" href="https://github.com/theshubzworld/OwliO">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
           GitHub <span class="stars" id="stars"></span>
@@ -466,7 +561,7 @@
       </p>
 
       <div class="hero-actions">
-        <a class="btn btn-primary" href="https://github.com/theshubzworld/OwliO/releases/latest">
+        <a class="btn btn-primary" data-download-exe href="https://github.com/theshubzworld/OwliO/releases/download/v1.0.32/Owlio-Setup-1.0.32.exe">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           Download for Windows
         </a>
@@ -496,7 +591,7 @@
               <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
               <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
             </div>
-            <div class="pill-shortcut">Win + Space</div>
+            <div class="pill-shortcut">Hold F8</div>
           </div>
 
           <div class="stream-label">
@@ -532,12 +627,12 @@
           <div class="bento-icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v2M15 2v2M9 20v2M15 20v2M2 9h2M2 15h2M20 9h2M20 15h2"/></svg>
           </div>
-          <h3>Runs on your hardware, even offline</h3>
-          <p>Choose lightweight CPU mode or NVIDIA GPU acceleration (CUDA 12.8). Once your model is downloaded, local dictation works without an internet connection, and your audio never has to leave the PC.</p>
+          <h3>Local models on your PC — or optional cloud speech</h3>
+          <p>Run <strong>Whisper</strong>, <strong>Bodhan Flex</strong>, or <strong>Parakeet TDT</strong> (Underdog Bark 3.0 Pro) completely offline on CPU or NVIDIA GPU (CUDA 12.8) — or connect your own <strong>Groq Cloud</strong> or <strong>OpenAI Speech</strong> keys with zero local disk use.</p>
           <div class="chip-row">
+            <span>Whisper · Bodhan Flex · Parakeet TDT</span>
             <span>CPU or NVIDIA GPU</span>
-            <span>Offline after setup</span>
-            <span>Models download on demand</span>
+            <span>Optional Groq &amp; OpenAI</span>
           </div>
         </article>
 
@@ -546,31 +641,31 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>
           </div>
           <h3>Works in every app</h3>
-          <p>Trigger with a customizable shortcut (default Win+Space) or the floating companion, in editors, browsers, and chat apps.</p>
+          <p>Trigger with a customizable push-to-talk or toggle shortcut (default <strong>F8</strong>) or the draggable floating bar — in VS Code, Slack, Outlook, Notion, terminals &amp; browsers.</p>
         </article>
 
         <article class="bento-card">
           <div class="bento-icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>
           </div>
-          <h3>AI polish</h3>
-          <p>Smart punctuation and optional Gemini rewrites turn rambling speech into text you can send as it is.</p>
+          <h3>Flexible writing AI &amp; tones</h3>
+          <p>Keep pure verbatim text, or enable AI cleanup, voice rewrites, Hindi romanization &amp; summaries via <strong>Google AI Studio (Gemini)</strong>, <strong>OpenAI</strong> (incl. GPT-6 Luna), or local <strong>Ollama</strong>.</p>
         </article>
 
         <article class="bento-card">
           <div class="bento-icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h12l4 4v12H4z"/><path d="M8 12h8M8 16h5"/></svg>
           </div>
-          <h3>Scratchpad &amp; meetings</h3>
-          <p>Capture fleeting ideas, record long meetings in the background, and search your dictation history.</p>
+          <h3>Word book &amp; 2-hour meetings</h3>
+          <p>Teach custom spellings &amp; voice snippets, auto-learn from your edits, search dictation history, and record up to 2-hour meetings with two-pane transcripts &amp; AI summaries.</p>
         </article>
 
         <article class="bento-card">
           <div class="bento-icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8.5" cy="11" r="3"/><circle cx="15.5" cy="11" r="3"/><path d="M5 8l-1-4 4 2M19 8l1-4-4 2M5 11c0 5 3 8 7 8s7-3 7-8"/></svg>
           </div>
-          <h3>Your owl, your way</h3>
-          <p>Pick a companion style, adjust transparency and soundwave feedback, and tune your microphone setup.</p>
+          <h3>7 companions &amp; pro mic controls</h3>
+          <p>Choose from 7 animated floating companions, Obsidian Dark or Alabaster Light themes, bar visibility options, live level meter, 5 s voice check, and Noise Suppression / AGC / Echo Cancellation.</p>
         </article>
       </div>
     </section>
@@ -670,16 +765,16 @@
         </div>
         <ul class="privacy-list">
           <li class="privacy-item">
-            <strong>Usage events exclude your content</strong>
-            <span>Basic analytics measure app health. No audio recordings, dictated text, API keys, or email addresses are included.</span>
+            <strong>Zero reporting in Guest Mode</strong>
+            <span>Guest Mode sends no usage data at all. If you optionally sign in, basic app-health events never include audio recordings, dictated text, API keys, or email addresses.</span>
           </li>
           <li class="privacy-item">
             <strong>History stays on your drive</strong>
-            <span>Dictation logs, custom vocabulary, and drafts live in your private Windows user profile.</span>
+            <span>Dictation logs, custom vocabulary, snippets, and drafts live in your private Windows user profile, with API keys encrypted via Windows DPAPI.</span>
           </li>
           <li class="privacy-item">
             <strong>Cloud AI is strictly optional</strong>
-            <span>Stay fully local, or connect your own Gemini or Groq API keys when you want them.</span>
+            <span>Stay 100% local (including local Ollama rewrites), or connect your own Gemini, OpenAI, or Groq API keys only when you want them.</span>
           </li>
           <li class="privacy-item">
             <strong>Free, no payment card required</strong>
@@ -687,6 +782,60 @@
           </li>
         </ul>
       </div>
+    </section>
+
+    <!-- Compare -->
+    <section id="compare" class="wrap" style="padding-bottom: 24px;">
+      <div class="section-head" style="margin-bottom: 32px;">
+        <p class="section-eyebrow">Owlio at a glance</p>
+        <h2 class="section-title">Owlio vs Wispr Flow</h2>
+        <p class="section-subtitle">Local-first, open-source dictation on Windows without subscriptions or mandatory cloud accounts.</p>
+      </div>
+
+      <div class="compare-card">
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>Capability</th>
+              <th class="col-owlio">Owlio</th>
+              <th>Wispr Flow</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Price</td>
+              <td class="col-owlio">Free, open source (MIT)</td>
+              <td>Paid subscription, limited free plan</td>
+            </tr>
+            <tr>
+              <td>Works offline</td>
+              <td class="col-owlio">Yes, with local models</td>
+              <td>No, cloud processing</td>
+            </tr>
+            <tr>
+              <td>Your audio leaves your PC</td>
+              <td class="col-owlio">Not in local mode</td>
+              <td>Yes</td>
+            </tr>
+            <tr>
+              <td>Account required</td>
+              <td class="col-owlio">No (Guest Mode)</td>
+              <td>Yes</td>
+            </tr>
+            <tr>
+              <td>Indic &amp; Hinglish romanization</td>
+              <td class="col-owlio">100+ global + 27 Indic + Hinglish</td>
+              <td>General multilingual</td>
+            </tr>
+            <tr>
+              <td>Platforms</td>
+              <td class="col-owlio">Windows 10 / 11 (x64)</td>
+              <td>Mac, Windows, iOS, Android</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="compare-note">Wispr Flow details reflect its public pages as of October 2026 and may change.</p>
     </section>
 
     <!-- Download -->
@@ -702,8 +851,8 @@
             <span class="meta-tag">MIT-licensed source</span>
           </div>
           <div class="download-buttons">
-            <a class="btn btn-primary" href="https://github.com/theshubzworld/OwliO/releases/latest">Download Owlio (x64)</a>
-            <a class="btn btn-secondary" href="https://github.com/theshubzworld/OwliO/issues">Report an issue</a>
+            <a class="btn btn-primary" data-download-exe href="https://github.com/theshubzworld/OwliO/releases/download/v1.0.32/Owlio-Setup-1.0.32.exe">Download Owlio (x64)</a>
+            <a class="btn btn-secondary" href="https://github.com/theshubzworld/OwliO/releases" target="_blank" rel="noopener">All releases &amp; SHA-256</a>
           </div>
         </div>
 
@@ -738,7 +887,7 @@
 
         <details class="faq-item">
           <summary>Can I use Owlio completely offline?</summary>
-          <p>Yes. Once your local speech model is downloaded and your account access has completed its daily check, local dictation works without an internet connection.</p>
+          <p>Yes. In Guest Mode no account or daily check is needed — once your local speech model is downloaded, local dictation works completely offline with zero network calls.</p>
         </details>
 
         <details class="faq-item">
@@ -753,7 +902,7 @@
 
         <details class="faq-item">
           <summary>Is Owlio free and open-source?</summary>
-          <p>Yes. The desktop source is MIT-licensed on GitHub. The official app is free with sign-in, acceptance of the terms, and disclosed basic reliability reporting.</p>
+          <p>Yes. The desktop source is MIT-licensed on GitHub, and Owlio is free with no account required. Guest Mode gives you every local feature with zero telemetry; signing in is strictly optional.</p>
         </details>
       </div>
     </section>
@@ -897,7 +1046,33 @@
       } else { start(); }
     })();
 
-    /* ---------- Live version + GitHub stars (fail silently) ---------- */
+    /* ---------- Theme toggle (Alabaster Light <-> Obsidian Dark) ---------- */
+    (function () {
+      var root = document.documentElement;
+      var saved = null;
+      try { saved = localStorage.getItem('owlio-site-theme'); } catch (e) {}
+      if (saved === 'dark' || saved === 'light') root.dataset.theme = saved;
+      var btn = document.getElementById('theme-toggle');
+      function sync() {
+        if (!btn) return;
+        var dark = root.dataset.theme === 'dark';
+        btn.setAttribute('aria-label', dark ? 'Switch to Alabaster Light theme' : 'Switch to Obsidian Dark theme');
+        btn.innerHTML = dark
+          ? '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>'
+          : '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+      }
+      sync();
+      if (btn) {
+        btn.addEventListener('click', function () {
+          var next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+          root.dataset.theme = next;
+          try { localStorage.setItem('owlio-site-theme', next); } catch (e) {}
+          sync();
+        });
+      }
+    })();
+
+    /* ---------- Live version, direct .exe link & GitHub stars (fail silently) ---------- */
     (function () {
       var repo = 'theshubzworld/OwliO';
       fetch('https://api.github.com/repos/' + repo + '/releases/latest')
@@ -912,6 +1087,13 @@
           if (!/^v\d+\.\d+\.\d+$/i.test(v) || v.replace(/^v/i, '').localeCompare(current, undefined, { numeric: true }) < 0) return;
           if (tag) tag.textContent = v;
           if (meta) meta.textContent = 'Version ' + v.replace(/^v/i, '');
+          var assets = Array.isArray(d.assets) ? d.assets : [];
+          var exe = assets.find(function (a) { return a && /\.exe$/i.test(a.name || '') && a.browser_download_url; });
+          if (exe) {
+            document.querySelectorAll('[data-download-exe]').forEach(function (a) {
+              a.setAttribute('href', exe.browser_download_url);
+            });
+          }
         }).catch(function () {});
 
       fetch('https://api.github.com/repos/' + repo)
