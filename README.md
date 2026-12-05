@@ -249,13 +249,54 @@ Packaged outputs will be created in `release-artifacts/<version>/`. See the [Dev
 
 ## 🧩 More apps by Shubz World
 
-- **[Recordme](https://theshubzworld.github.io/RecordME/)** ([GitHub](https://github.com/theshubzworld/RecordME)) — Free Windows system-tray screen recorder, 5 ms freeze-frame screenshots with auto window snap, 13-tool Paint Studio, 65 ms offline Windows OCR, and smart auto-zoom motion editor.
+<table>
+  <tr>
+    <td align="center" width="52">
+      <a href="https://theshubzworld.github.io/ShutDaCut/">
+        <img src="docs/assets/shutdacut-icon-128.png" width="36" height="36" alt="ShutDaCut" />
+      </a>
+    </td>
+    <td>
+      <strong><a href="https://theshubzworld.github.io/ShutDaCut/">ShutDaCut</a></strong> &nbsp;·&nbsp; <a href="https://theshubzworld.github.io/ShutDaCut/">Website</a> &nbsp;·&nbsp; <a href="https://github.com/theshubzworld/ShutDaCut">GitHub</a><br />
+      <sub>Free, local-first AI video editor for Windows — 60fps multi-track timeline, Groq Whisper word-synced lyrics, Premiere Color &amp; WebAudio EQ, 4 Studio Themes &amp; NVIDIA NVENC + optional RTX NGX 4K upscaling.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="52">
+      <a href="https://theshubzworld.github.io/SliceRing/">
+        <img src="docs/assets/slicering-icon-128.png" width="36" height="36" alt="SliceRing" />
+      </a>
+    </td>
+    <td>
+      <strong><a href="https://theshubzworld.github.io/SliceRing/">SliceRing</a></strong> &nbsp;·&nbsp; <a href="https://theshubzworld.github.io/SliceRing/">Website</a> &nbsp;·&nbsp; <a href="https://github.com/theshubzworld/SliceRing">GitHub</a><br />
+      <sub>Hold <code>Space</code> on any file in Windows Explorer or Desktop for 35+ instant local actions — live exact-KB compression, visual trimmer, 600 DPI PDF to PNG &amp; one-click Undo.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="52">
+      <a href="https://theshubzworld.github.io/RecordME/">
+        <img src="docs/assets/recordme-icon-128.png" width="36" height="36" alt="Recordme" />
+      </a>
+    </td>
+    <td>
+      <strong><a href="https://theshubzworld.github.io/RecordME/">Recordme</a></strong> &nbsp;·&nbsp; <a href="https://theshubzworld.github.io/RecordME/">Website</a> &nbsp;·&nbsp; <a href="https://github.com/theshubzworld/RecordME">GitHub</a><br />
+      <sub>Free Windows system-tray screen recorder, 5 ms freeze-frame snip with auto window snap, 13-tool Paint Studio, 65 ms offline OCR &amp; smart auto-zoom motion editor.</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
-<p align="center">
-  <img src="assets/brand/owlio-icon-64.png" width="40" height="40" alt="Owlio icon">
-  <br>
-  <strong>Owlio</strong> · <em>Your voice. Your words. A little owl for your everyday writing.</em><br>
-  <sub>Crafted for Windows with ❤️ by <a href="https://github.com/theshubzworld">Shubz World (@theshubzworld)</a> · <a href="https://theinstadna.com">theinstadna.com</a> · Instagram: <a href="https://instagram.com/theinstadna">@theinstadna</a> · <a href="https://instagram.com/shubz.ai.labs">@shubz.ai.labs</a> · <a href="https://buymeacoffee.com/shubzworld">☕ Buy Me a Coffee</a></sub>
-</p>
+<div align="center">
+
+<img src="assets/brand/owlio-icon-64.png" width="44" height="44" alt="Owlio icon">
+
+**Owlio** · *Your voice. Your words. A little owl for your everyday writing.*
+
+<sub>Crafted for Windows with ❤️ by <a href="https://github.com/theshubzworld">Shubz World (@theshubzworld)</a> · <a href="https://theinstadna.com">theinstadna.com</a> · Instagram: <a href="https://instagram.com/theinstadna">@theinstadna</a> · <a href="https://instagram.com/shubz.ai.labs">@shubz.ai.labs</a></sub>
+
+<br><br>
+
+<a href="https://buymeacoffee.com/shubzworld"><img src="https://img.shields.io/badge/%E2%98%95%20Buy%20Me%20a%20Coffee-Support%20Shubz%20World-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=181920" alt="Buy Me a Coffee"></a>
+
+</div>
