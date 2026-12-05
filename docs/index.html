@@ -1,1123 +1,905 @@
 <!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#fcfaf7">
-  <meta name="description" content="Owlio is a free Windows voice typing companion. Speak naturally in any text field and get polished text, on-device with local Whisper, in 100+ languages including Hinglish.">
-  <meta name="author" content="Shubz World (@theshubzworld)">
-  <title>Owlio — Voice Typing for Windows</title>
+<html lang="en" data-theme="paper">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Owlio — Speak Naturally. Offline Voice Typing for Windows</title>
+    <meta
+      name="description"
+      content="Owlio is a free, open-source Windows voice typing companion. Speak naturally in any text field with local Whisper, Bodhan Flex & Parakeet TDT across 100+ languages including 27 Indic languages and Hinglish."
+    />
+    <meta name="author" content="Shubz World (@theshubzworld)" />
+    <link rel="icon" type="image/png" href="./assets/owlio-icon-128.png" />
 
-  <!-- Social previews -->
-  <meta property="og:type" content="website">
-  <meta property="og:url" content="https://theshubzworld.github.io/OwliO/">
-  <meta property="og:title" content="Owlio — Voice Typing for Windows">
-  <meta property="og:description" content="Speak naturally in any text field on Windows. Local Whisper, works offline, 100+ languages including Hinglish.">
-  <meta property="og:image" content="https://theshubzworld.github.io/OwliO/assets/owlio-logo.png">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Owlio — Voice Typing for Windows">
-  <meta name="twitter:description" content="Speak naturally in any text field on Windows. Local Whisper, works offline, 100+ languages including Hinglish.">
-  <meta name="twitter:image" content="https://theshubzworld.github.io/OwliO/assets/owlio-logo.png">
+    <!-- Open Graph / Social Preview -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://theshubzworld.github.io/OwliO/" />
+    <meta property="og:title" content="Owlio — Offline Voice Typing for Windows" />
+    <meta
+      property="og:description"
+      content="Speak naturally in any text field on Windows. Local Whisper, Bodhan Flex & Parakeet TDT, works offline in Guest Mode, 100+ languages including 27 Indian languages & Hinglish."
+    />
+    <meta property="og:image" content="https://theshubzworld.github.io/OwliO/assets/owlio-logo.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Owlio — Voice Typing for Windows" />
+    <meta
+      name="twitter:description"
+      content="Speak naturally in any text field on Windows. Local Whisper, works offline, 100+ languages including Hinglish."
+    />
+    <meta name="twitter:image" content="https://theshubzworld.github.io/OwliO/assets/owlio-logo.png" />
 
-  <link rel="icon" href="assets/owlio-icon-128.png" type="image/png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      color-scheme: light;
-      --bg: #fcfaf7;
-      --card-bg: rgba(255, 255, 255, 0.88);
-      --card-border: rgba(226, 216, 206, 0.8);
-      --ink: #2d1825;
-      --ink-soft: #4b3644;
-      --muted: #6f5d6c;
-      --plum: #682d49;
-      --plum-hover: #532038;
-      --plum-glow: rgba(104, 45, 73, 0.18);
-      --peach: #f59e6c;
-      --peach-soft: #fff3ec;
-      --green: #15803d;
-      --line: #ede5dd;
-      --surface-soft: #faf6f1;
-      --surface-pill: #f5eee7;
-      --surface-chip: #f4ecf1;
-      --topbar-bg: rgba(252, 250, 247, 0.85);
-      --font-display: 'Outfit', system-ui, sans-serif;
-      --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
-      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
-      --radius-md: 18px;
-      --radius-lg: 28px;
-      --shadow-sm: 0 4px 12px rgba(67, 37, 54, 0.04);
-      --shadow-md: 0 12px 32px rgba(67, 37, 54, 0.08);
-      --shadow-lg: 0 24px 56px rgba(67, 37, 54, 0.12);
-    }
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css?v=2" />
+  </head>
+  <body>
+    <a class="skip-link" href="#features">Skip to content</a>
+    <div class="clapper-ribbon" aria-hidden="true"></div>
 
-    [data-theme="dark"] {
-      color-scheme: dark;
-      --bg: #110e14;
-      --card-bg: rgba(27, 22, 32, 0.92);
-      --card-border: rgba(245, 225, 235, 0.12);
-      --ink: #f7f1f4;
-      --ink-soft: #d5c7d0;
-      --muted: #a3929e;
-      --plum: #d47aa4;
-      --plum-hover: #e593b9;
-      --plum-glow: rgba(212, 122, 164, 0.22);
-      --peach: #f59e6c;
-      --peach-soft: rgba(245, 158, 108, 0.14);
-      --green: #4ade80;
-      --line: rgba(245, 225, 235, 0.11);
-      --surface-soft: #1a1520;
-      --surface-pill: #241d2b;
-      --surface-chip: rgba(212, 122, 164, 0.14);
-      --topbar-bg: rgba(17, 14, 20, 0.86);
-      --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.25);
-      --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.35);
-      --shadow-lg: 0 24px 56px rgba(0, 0, 0, 0.45);
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; scroll-padding-top: 88px; }
-    body {
-      background: var(--bg);
-      color: var(--ink);
-      font-family: var(--font-body);
-      line-height: 1.6;
-      overflow-x: hidden;
-    }
-    body::before {
-      content: "";
-      position: fixed;
-      top: -20%;
-      left: 50%;
-      transform: translateX(-50%);
-      width: min(1200px, 100vw);
-      height: 700px;
-      background: radial-gradient(circle at 50% 30%, rgba(245, 158, 108, 0.15), rgba(104, 45, 73, 0.08) 45%, transparent 70%);
-      pointer-events: none;
-      z-index: -1;
-      filter: blur(60px);
-    }
-    a { color: inherit; text-decoration: none; }
-    img { max-width: 100%; height: auto; }
-    .wrap { width: min(1140px, calc(100% - 40px)); margin-inline: auto; }
-    :focus-visible { outline: 3px solid var(--peach); outline-offset: 3px; border-radius: 6px; }
-    .skip {
-      position: absolute; left: -999px; top: 8px; z-index: 200;
-      background: var(--plum); color: #fff; padding: 10px 16px; border-radius: 10px;
-    }
-    .skip:focus { left: 12px; }
-
-    /* Navbar */
-    .topbar-wrapper {
-      position: sticky; top: 0; z-index: 100;
-      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-      background: var(--topbar-bg);
-      border-bottom: 1px solid var(--line);
-    }
-    .topbar { height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
-    .brand {
-      display: flex; align-items: center; gap: 12px;
-      font-family: var(--font-display); font-weight: 700; font-size: 1.35rem; letter-spacing: -0.02em;
-    }
-    .brand img { width: 36px; height: 36px; transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
-    .brand:hover img { transform: rotate(-8deg) scale(1.08); }
-    .brand-tag {
-      font-size: 0.72rem; font-weight: 600; font-family: var(--font-mono);
-      background: var(--peach-soft); color: var(--plum);
-      padding: 3px 8px; border-radius: 99px; border: 1px solid rgba(245, 158, 108, 0.35);
-    }
-    .nav { display: flex; align-items: center; gap: 22px; }
-    .nav a { color: var(--muted); font-weight: 500; font-size: 0.92rem; transition: color 0.15s ease; }
-    .nav a:hover { color: var(--plum); }
-    .theme-btn {
-      display: inline-flex; align-items: center; justify-content: center;
-      width: 36px; height: 36px; border-radius: 99px;
-      border: 1px solid var(--card-border); background: var(--card-bg); color: var(--ink);
-      cursor: pointer; box-shadow: var(--shadow-sm); transition: all 0.2s ease;
-    }
-    .theme-btn:hover { border-color: var(--plum); color: var(--plum); transform: translateY(-1px); }
-    .nav .nav-cta {
-      display: inline-flex; align-items: center; gap: 8px;
-      border: 1px solid var(--card-border); background: var(--card-bg); border-radius: 99px;
-      color: var(--ink); padding: 7px 16px; font-weight: 600; box-shadow: var(--shadow-sm);
-      transition: all 0.2s ease;
-    }
-    .nav .nav-cta:hover { border-color: var(--plum); color: var(--plum); transform: translateY(-1px); }
-    .stars { font-family: var(--font-mono); font-size: 0.78rem; color: var(--plum); display: none; }
-    .stars.on { display: inline; }
-
-    /* Dark theme overrides for legacy light-surface cards */
-    [data-theme="dark"] .hero-title { color: var(--ink); }
-    [data-theme="dark"] .hero-title span { color: var(--plum); }
-    [data-theme="dark"] .hero-lead { color: var(--muted); }
-    [data-theme="dark"] .hero-logo { filter: brightness(1.08) drop-shadow(0 6px 18px rgba(0, 0, 0, 0.35)); }
-    [data-theme="dark"] .btn-primary { background: linear-gradient(135deg, #8b3b62 0%, #682d49 100%); }
-    [data-theme="dark"] .btn-secondary { background: rgba(34, 27, 41, 0.85); border-color: var(--card-border); box-shadow: none; }
-    [data-theme="dark"] .btn-secondary:hover { background: rgba(45, 36, 54, 0.95); }
-    [data-theme="dark"] .pill-overlay-demo,
-    [data-theme="dark"] .mockup-stream,
-    [data-theme="dark"] .lang-box,
-    [data-theme="dark"] .faq-item,
-    [data-theme="dark"] .social-pill { background: var(--surface-soft); border-color: var(--card-border); }
-    [data-theme="dark"] .pill-shortcut,
-    [data-theme="dark"] .mockup-pill,
-    [data-theme="dark"] .lang-tag,
-    [data-theme="dark"] .meta-tag,
-    [data-theme="dark"] .chip-row span { background: var(--surface-pill); border-color: var(--card-border); color: var(--ink-soft); }
-    [data-theme="dark"] .lang-tag.highlight { background: var(--peach-soft); color: #f9b58b; border-color: rgba(245, 158, 108, 0.35); }
-    [data-theme="dark"] .bento-card.wide,
-    [data-theme="dark"] .download-card,
-    [data-theme="dark"] .more-apps-card { background: linear-gradient(135deg, #1b1620 0%, #231a26 100%); }
-    [data-theme="dark"] .bento-icon { background: rgba(212, 122, 164, 0.14); }
-    [data-theme="dark"] .languages-section { background: linear-gradient(180deg, transparent 0%, rgba(42, 31, 48, 0.5) 50%, transparent 100%); }
-    [data-theme="dark"] .lang-highlight-item,
-    [data-theme="dark"] .script-demo-box,
-    [data-theme="dark"] .script-bubble,
-    [data-theme="dark"] .expect-box { background: var(--surface-soft); border-color: var(--card-border); }
-    [data-theme="dark"] .script-bubble.result { background: rgba(212, 122, 164, 0.14); border-color: rgba(212, 122, 164, 0.3); color: #f2b7d4; }
-    [data-theme="dark"] .script-bubble.result small { color: #e2a4c2; }
-    [data-theme="dark"] .privacy-section { background: #121c16; border-color: rgba(74, 222, 128, 0.14); }
-    [data-theme="dark"] .privacy-wrap .lead,
-    [data-theme="dark"] .privacy-item span { color: #b5cbb9; }
-    [data-theme="dark"] .privacy-item { background: rgba(22, 34, 27, 0.88); border-color: rgba(74, 222, 128, 0.16); }
-    [data-theme="dark"] .privacy-item strong { color: #dcfce7; }
-    [data-theme="dark"] .more-apps-badge { background: rgba(212, 122, 164, 0.14); border-color: rgba(212, 122, 164, 0.25); }
-    [data-theme="dark"] .more-apps-badge.green { background: rgba(74, 222, 128, 0.14); border-color: rgba(74, 222, 128, 0.25); }
-
-    /* Hero */
-    .hero-section { padding: 68px 0 44px; text-align: center; }
-    .hero-brand-intro { text-align: center; margin-bottom: 10px; }
-    .hero-logo-box { display: flex; justify-content: center; align-items: center; margin: 0 auto 10px; }
-    .hero-logo {
-      width: min(300px, 78%); height: auto; display: block; margin: 0 auto;
-      filter: drop-shadow(0 6px 16px rgba(104, 45, 73, 0.08));
-      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
-    .hero-logo:hover { transform: scale(1.025); }
-
-    .hero-title {
-      font-family: var(--font-display);
-      font-size: clamp(1.85rem, 3.2vw, 2.35rem);
-      font-weight: 600; line-height: 1.18; letter-spacing: -0.025em;
-      color: #2b1c27; max-width: 680px; margin: 0 auto 16px;
-    }
-    .hero-title span {
-      color: #6a2e4b; font-weight: 500;
-    }
-    .hero-lead {
-      max-width: 460px; margin: 0 auto 26px; font-size: 0.98rem; color: #614f5e; line-height: 1.62;
-    }
-    .hero-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 14px; margin-bottom: 14px; }
-    .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-      min-height: 52px; padding: 12px 28px; border-radius: 999px;
-      font-family: var(--font-body); font-weight: 600; font-size: 0.98rem; cursor: pointer;
-      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-      position: relative;
-    }
-    .btn-primary {
-      background: linear-gradient(135deg, rgba(104, 45, 73, 0.92) 0%, rgba(125, 51, 86, 0.88) 100%);
-      color: #fff;
-      border: 1px solid rgba(255, 255, 255, 0.35);
-      box-shadow: 0 10px 26px var(--plum-glow), inset 0 1px 1.5px rgba(255, 255, 255, 0.5), inset 0 -1px 2px rgba(0, 0, 0, 0.12);
-    }
-    .btn-primary:hover {
-      background: linear-gradient(135deg, rgba(118, 48, 81, 0.96) 0%, rgba(140, 58, 96, 0.92) 100%);
-      transform: translateY(-2px);
-      border-color: rgba(255, 255, 255, 0.6);
-      box-shadow: 0 14px 32px rgba(104, 45, 73, 0.32), inset 0 1px 2px rgba(255, 255, 255, 0.65);
-    }
-    .btn-secondary {
-      background: rgba(255, 255, 255, 0.68);
-      color: var(--ink);
-      border: 1px solid rgba(226, 216, 206, 0.85);
-      box-shadow: 0 8px 22px rgba(67, 37, 54, 0.05), inset 0 1px 1.5px rgba(255, 255, 255, 0.95);
-    }
-    .btn-secondary:hover {
-      background: rgba(255, 255, 255, 0.92);
-      border-color: rgba(184, 160, 175, 0.8);
-      color: var(--plum);
-      transform: translateY(-2px);
-      box-shadow: 0 12px 28px rgba(67, 37, 54, 0.09), inset 0 1px 2px rgba(255, 255, 255, 1);
-    }
-    .btn:active { transform: translateY(0); }
-    .hero-caption { font-size: 0.85rem; color: var(--muted); margin-bottom: 44px; }
-    .hero-caption a { color: var(--plum); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-
-    /* Demo */
-    .mockup-container { max-width: 900px; margin: 0 auto; padding: 10px; }
-    .mockup-card {
-      background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--radius-lg);
-      padding: 30px 34px; box-shadow: var(--shadow-lg); text-align: left;
-    }
-    .mockup-header {
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      margin-bottom: 22px; padding-bottom: 14px; border-bottom: 1px solid var(--line);
-    }
-    .mockup-dots { display: flex; gap: 7px; }
-    .mockup-dots span { width: 10px; height: 10px; border-radius: 50%; background: #e2d7ce; }
-    .mockup-dots span:nth-child(1) { background: #fca5a5; }
-    .mockup-dots span:nth-child(2) { background: #fcd34d; }
-    .mockup-dots span:nth-child(3) { background: #86efac; }
-    .mockup-title { font-size: 0.78rem; font-weight: 600; color: var(--muted); font-family: var(--font-mono); }
-
-    .pill-overlay-demo {
-      background: #fff; border: 1px solid #dfd3c8; border-radius: 99px;
-      padding: 10px 22px; display: flex; align-items: center; justify-content: space-between; gap: 18px;
-      box-shadow: 0 16px 36px rgba(67, 37, 54, 0.1); margin: 0 auto 20px; max-width: 640px;
-    }
-    .pill-avatar { display: flex; align-items: center; gap: 12px; min-width: 0; }
-    .pill-avatar img { width: 40px; height: 40px; animation: float 3s ease-in-out infinite; flex-shrink: 0; }
-    @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
-    .pill-status { display: flex; flex-direction: column; line-height: 1.3; }
-    .pill-name { font-weight: 700; font-size: 0.93rem; }
-    .pill-desc { font-size: 0.76rem; color: var(--green); font-weight: 600; display: flex; align-items: center; gap: 5px; }
-    .pill-desc::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
-    .wave-bars { display: flex; align-items: center; gap: 4px; height: 24px; }
-    .wave-bar { width: 3.5px; background: var(--plum); border-radius: 99px; animation: wave 1.2s ease-in-out infinite; }
-    .wave-bar:nth-child(1) { height: 8px; animation-delay: 0.1s; }
-    .wave-bar:nth-child(2) { height: 18px; animation-delay: 0.3s; }
-    .wave-bar:nth-child(3) { height: 24px; animation-delay: 0.2s; }
-    .wave-bar:nth-child(4) { height: 14px; animation-delay: 0.4s; }
-    .wave-bar:nth-child(5) { height: 20px; animation-delay: 0.15s; }
-    .wave-bar:nth-child(6) { height: 9px; animation-delay: 0.35s; }
-    @keyframes wave { 0%, 100% { transform: scaleY(0.4); } 50% { transform: scaleY(1); } }
-    .pill-shortcut {
-      font-family: var(--font-mono); font-size: 0.78rem; padding: 5px 10px;
-      background: #f1eae2; border-radius: 8px; color: var(--plum); font-weight: 600; border: 1px solid #e5dacf;
-      white-space: nowrap;
-    }
-
-    .stream-label { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-    .lang-chip {
-      font-family: var(--font-mono); font-size: 0.74rem; font-weight: 600;
-      color: #9a4a12; background: var(--peach-soft); border: 1px solid rgba(245, 158, 108, 0.45);
-      padding: 3px 10px; border-radius: 99px;
-    }
-    .stream-app { font-size: 0.76rem; color: var(--muted); font-family: var(--font-mono); }
-    .mockup-stream {
-      background: #fff; border: 1px solid #e7ded4; border-radius: var(--radius-md);
-      padding: 22px 26px; font-size: 1.1rem; line-height: 1.7; min-height: 6.4em;
-      box-shadow: inset 0 2px 6px rgba(0,0,0,0.02);
-    }
-    .typing-cursor {
-      display: inline-block; width: 2px; height: 1.15em; background: var(--plum);
-      vertical-align: text-bottom; margin-left: 2px; animation: blink 0.9s infinite;
-    }
-    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
-    .mockup-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
-    .mockup-pills { display: flex; gap: 8px; flex-wrap: wrap; }
-    .mockup-pill { font-size: 0.78rem; font-weight: 600; color: var(--ink-soft); background: #f5eee7; padding: 5px 12px; border-radius: 99px; }
-    .mockup-os { font-size: 0.78rem; color: var(--muted); font-family: var(--font-mono); }
-
-    /* Sections */
-    section { padding: 84px 0; }
-    .section-head { max-width: 720px; margin: 0 auto 44px; text-align: center; }
-    .section-eyebrow { font-size: 0.76rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.2em; color: var(--plum); margin-bottom: 12px; }
-    .section-title { font-family: var(--font-display); font-size: clamp(1.9rem, 5vw, 3rem); font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; }
-    .section-subtitle { margin-top: 14px; color: var(--muted); font-size: 1.08rem; }
-
-    /* Bento */
-    .bento-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
-    .bento-card {
-      background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--radius-md);
-      padding: 30px 28px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column;
-      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-    .bento-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-md); border-color: #d8c7bb; }
-    .bento-card.wide { grid-column: span 2; background: linear-gradient(135deg, #fff 0%, #fff6f0 100%); }
-    .bento-icon {
-      width: 46px; height: 46px; display: grid; place-items: center; border-radius: 14px;
-      background: #f6ede9; color: var(--plum); margin-bottom: 18px;
-    }
-    .bento-icon svg { width: 24px; height: 24px; }
-    .bento-card h3 { font-family: var(--font-display); font-size: 1.2rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 8px; }
-    .bento-card p { color: var(--muted); font-size: 0.95rem; line-height: 1.6; }
-    .bento-card.wide h3 { font-size: 1.45rem; }
-    .bento-card.wide p { font-size: 1rem; max-width: 520px; }
-    .chip-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
-    .chip-row span { font-size: 0.78rem; font-weight: 600; color: #725e6e; background: #f4ecf1; padding: 4px 11px; border-radius: 99px; }
-
-    /* Languages */
-    .languages-section { background: linear-gradient(180deg, transparent 0%, #f4ede6 50%, transparent 100%); padding: 96px 0; }
-    .lang-showcase { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 48px; align-items: center; }
-    .lang-content h2 { font-family: var(--font-display); font-size: clamp(2rem, 5vw, 3rem); font-weight: 700; line-height: 1.15; letter-spacing: -0.03em; margin-bottom: 18px; }
-    .lang-content > p { color: var(--ink-soft); font-size: 1.05rem; line-height: 1.65; }
-    .lang-highlights { display: grid; gap: 14px; margin-top: 24px; }
-    .lang-highlight-item {
-      display: flex; align-items: flex-start; gap: 14px;
-      background: rgba(255, 255, 255, 0.75); border: 1px solid rgba(226, 216, 206, 0.8);
-      border-radius: 14px; padding: 14px 18px;
-    }
-    .lang-highlight-badge {
-      font-family: var(--font-mono); font-weight: 700; font-size: 0.85rem;
-      background: var(--plum); color: #fff; padding: 4px 10px; border-radius: 8px; flex-shrink: 0; min-width: 52px; text-align: center;
-    }
-    .lang-highlight-text strong { display: block; font-size: 0.96rem; margin-bottom: 3px; }
-    .lang-highlight-text span { font-size: 0.88rem; color: var(--muted); line-height: 1.5; }
-    .fine-print { margin-top: 18px; font-size: 0.84rem; color: var(--muted); }
-
-    .lang-box { background: #fff; border: 1px solid var(--card-border); border-radius: var(--radius-lg); padding: 32px; box-shadow: var(--shadow-lg); }
-    .tag-cloud-title { font-size: 0.82rem; font-weight: 700; color: var(--ink-soft); margin-bottom: 10px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-    .tag-cloud { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 22px; }
-    .lang-tag { font-size: 0.8rem; font-weight: 600; padding: 5px 11px; border-radius: 99px; background: #f7f2ed; border: 1px solid #e7ded4; color: #554150; }
-    .lang-tag.highlight { background: var(--peach-soft); border-color: rgba(245, 158, 108, 0.45); color: #9a4a12; }
-    .script-demo-box { background: #faf6f1; border: 1px solid #ebdcd0; border-radius: var(--radius-md); padding: 16px 20px; }
-    .script-demo-head { display: flex; justify-content: space-between; gap: 8px; font-size: 0.74rem; font-weight: 700; color: var(--plum); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 10px; }
-    .script-bubble { padding: 10px 14px; border-radius: 10px; background: #fff; border: 1px solid #e8ddd2; font-size: 0.92rem; margin-bottom: 8px; }
-    .script-bubble small { display: block; color: var(--muted); font-size: 0.76rem; }
-    .script-bubble.result { background: #f4eaee; border-color: #dec9d3; color: var(--plum); font-weight: 600; margin-bottom: 0; }
-    .script-bubble.result small { color: var(--plum); font-weight: 500; }
-
-    /* Privacy */
-    .privacy-section { background: #eef3ed; border-top: 1px solid #dce5db; border-bottom: 1px solid #dce5db; }
-    .privacy-wrap { display: grid; grid-template-columns: 0.95fr 1.05fr; gap: 50px; align-items: center; }
-    .privacy-wrap .lead { margin: 16px 0 24px; color: #435a47; font-size: 1.05rem; line-height: 1.6; }
-    .privacy-links { display: flex; gap: 10px; flex-wrap: wrap; }
-    .privacy-links .btn { border-color: #b9ccb9; }
-    .privacy-list { list-style: none; display: grid; gap: 14px; }
-    .privacy-item { background: rgba(255, 255, 255, 0.88); border: 1px solid #d4dfd4; border-radius: var(--radius-md); padding: 18px 22px; box-shadow: 0 4px 14px rgba(45, 75, 52, 0.04); }
-    .privacy-item strong { display: block; color: #1f3b25; font-size: 1.02rem; margin-bottom: 4px; }
-    .privacy-item span { font-size: 0.9rem; color: #4b6250; line-height: 1.55; }
-
-    /* Comparison Table */
-    .compare-card {
-      background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--radius-lg);
-      box-shadow: var(--shadow-md); overflow-x: auto; max-width: 860px; margin: 0 auto;
-    }
-    .compare-table { width: 100%; border-collapse: collapse; min-width: 520px; }
-    .compare-table th, .compare-table td {
-      padding: 15px 22px; text-align: left; border-bottom: 1px solid var(--line); font-size: 0.94rem;
-    }
-    .compare-table thead th {
-      font-family: var(--font-display); font-size: 0.98rem; font-weight: 700;
-      background: var(--surface-soft); border-bottom: 1px solid var(--card-border);
-    }
-    .compare-table th.col-owlio, .compare-table td.col-owlio {
-      background: var(--surface-chip); font-weight: 600; color: var(--ink);
-    }
-    .compare-table thead th.col-owlio { color: var(--plum); }
-    .compare-table tbody tr:last-child td { border-bottom: none; }
-    .compare-note { text-align: center; font-size: 0.8rem; color: var(--muted); margin-top: 12px; }
-
-    /* Download */
-    .download-card {
-      background: linear-gradient(135deg, #fff, #fffaf7); border: 1px solid var(--card-border);
-      border-radius: var(--radius-lg); padding: 44px 48px; box-shadow: var(--shadow-lg);
-      display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 40px; align-items: center;
-    }
-    .download-info h2 { font-family: var(--font-display); font-size: 1.9rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 8px; }
-    .download-info p { color: var(--muted); margin-bottom: 16px; }
-    .meta-tags { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px; }
-    .meta-tag { font-size: 0.78rem; font-weight: 600; color: #725e6e; background: #f4ecf1; padding: 4px 10px; border-radius: 99px; }
-    .download-buttons { display: flex; gap: 12px; flex-wrap: wrap; }
-    .expect-box { background: #faf6f1; border: 1px solid #ebdcd0; border-radius: var(--radius-md); padding: 22px 24px; }
-    .expect-box h3 { font-family: var(--font-display); font-size: 1.05rem; margin-bottom: 12px; }
-    .expect-box ul { list-style: none; display: grid; gap: 10px; }
-    .expect-box li { font-size: 0.9rem; color: var(--ink-soft); line-height: 1.5; padding-left: 22px; position: relative; }
-    .expect-box li::before { content: ""; position: absolute; left: 2px; top: 0.5em; width: 8px; height: 8px; border-radius: 50%; background: var(--peach); }
-    .expect-box a { color: var(--plum); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-
-    /* FAQ */
-    .faq-list { max-width: 820px; margin: 0 auto; display: grid; gap: 12px; }
-    .faq-item { background: #fff; border: 1px solid var(--card-border); border-radius: 16px; padding: 18px 24px; transition: all 0.2s ease; }
-    .faq-item[open] { border-color: #d1b8c6; box-shadow: var(--shadow-sm); }
-    .faq-item summary { cursor: pointer; font-weight: 700; font-size: 1.03rem; user-select: none; }
-    .faq-item p { margin-top: 12px; color: var(--ink-soft); font-size: 0.95rem; line-height: 1.65; }
-
-    /* More Apps */
-    .more-apps-card {
-      background: linear-gradient(135deg, #fff 0%, #fff8f3 100%);
-      border: 1px solid var(--card-border);
-      border-radius: var(--radius-lg);
-      padding: 34px 38px;
-      box-shadow: var(--shadow-lg);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 28px;
-      flex-wrap: wrap;
-      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease;
-    }
-    .more-apps-card:hover { transform: translateY(-3px); box-shadow: 0 28px 60px rgba(67, 37, 54, 0.14); }
-    .more-apps-left { display: flex; align-items: flex-start; gap: 22px; flex: 1 1 480px; min-width: 0; }
-    .more-apps-icon {
-      width: 68px; height: 68px; border-radius: 18px; background: #fffdf8;
-      border: 1px solid rgba(226, 216, 206, 0.95); padding: 10px; flex-shrink: 0;
-      box-shadow: var(--shadow-md); object-fit: contain;
-    }
-    .more-apps-info { min-width: 0; }
-    .more-apps-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
-    .more-apps-title-row h3 { font-family: var(--font-display); font-size: 1.45rem; font-weight: 700; letter-spacing: -0.02em; }
-    .more-apps-badge {
-      font-family: var(--font-mono); font-size: 0.72rem; font-weight: 600;
-      padding: 3px 10px; border-radius: 99px; background: #f4ecf1; color: var(--plum);
-      border: 1px solid rgba(104, 45, 73, 0.16);
-    }
-    .more-apps-badge.green { background: #ecfdf5; color: var(--green); border-color: rgba(21, 128, 61, 0.2); }
-    .more-apps-info p { color: var(--ink-soft); font-size: 0.96rem; line-height: 1.6; max-width: 640px; }
-    .more-apps-actions { display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; }
-    .more-apps-actions .btn { min-height: 44px; padding: 10px 22px; font-size: 0.92rem; }
-
-    /* Footer */
-    .footer { padding: 48px 0 56px; border-top: 1px solid var(--line); }
-    .footer-content { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px; }
-    .footer-brand { display: flex; align-items: center; gap: 12px; font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; }
-    .footer-brand img { width: 32px; height: 32px; }
-    .footer-links { display: flex; gap: 22px; flex-wrap: wrap; }
-    .footer-links a { color: var(--muted); font-size: 0.92rem; font-weight: 500; }
-    .footer-links a:hover { color: var(--plum); }
-    .footer-maker {
-      margin-top: 22px; padding-top: 20px; border-top: 1px dashed var(--line);
-      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;
-    }
-    .maker-id { display: inline-flex; align-items: center; gap: 10px; font-size: 0.9rem; color: var(--muted); }
-    .maker-id strong { color: var(--ink); }
-    .maker-avatar { width: 28px; height: 28px; border-radius: 999px; border: 1.5px solid #dcd1c8; object-fit: cover; }
-    .maker-socials { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-    .social-pill {
-      display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; border-radius: 999px;
-      border: 1px solid #dcd1c8; background: #fff; color: var(--ink);
-      font-family: var(--font-mono); font-size: 0.76rem; font-weight: 600;
-      box-shadow: var(--shadow-sm); transition: all 0.16s ease;
-    }
-    .social-pill:hover { border-color: var(--plum); color: var(--plum); transform: translateY(-1px); }
-    .social-pill-coffee, [data-theme="dark"] .social-pill-coffee {
-      background: #ffdd00; color: #181920; border-color: #181920; font-weight: 700;
-    }
-    .social-pill-coffee:hover, [data-theme="dark"] .social-pill-coffee:hover {
-      background: #ffd000; color: #181920; border-color: #181920; transform: translateY(-1px);
-    }
-    .copyright { color: var(--muted); font-size: 0.85rem; margin-top: 20px; }
-
-    /* Responsive */
-    @media (max-width: 900px) {
-      .bento-grid { grid-template-columns: repeat(2, 1fr); }
-      .bento-card.wide { grid-column: span 2; }
-      .lang-showcase, .privacy-wrap, .download-card { grid-template-columns: 1fr; gap: 32px; }
-      .download-card { padding: 32px 28px; }
-    }
-    @media (max-width: 600px) {
-      section { padding: 64px 0; }
-      .hero-section { padding-top: 40px; }
-      .nav a:not(.nav-cta) { display: none; }
-      .brand-tag { display: none; }
-      .bento-grid { grid-template-columns: 1fr; }
-      .bento-card.wide { grid-column: auto; }
-      .mockup-card { padding: 20px 16px; }
-      .mockup-title { display: none; }
-      .pill-overlay-demo { padding: 10px 16px; gap: 10px; }
-      .pill-shortcut, .wave-bars { display: none; }
-      .mockup-stream { padding: 16px 18px; font-size: 1rem; }
-      .hero-actions .btn { width: 100%; }
-      .lang-box { padding: 22px 18px; }
-      .more-apps-card { padding: 24px 20px; }
-      .more-apps-left { flex-direction: column; gap: 14px; }
-      .more-apps-actions { flex-direction: row; flex-wrap: wrap; width: 100%; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      html { scroll-behavior: auto; }
-      *, *::before, *::after { animation: none !important; transition: none !important; }
-    }
-  </style>
-</head>
-<body>
-  <a class="skip" href="#features">Skip to content</a>
-
-  <div class="topbar-wrapper">
-    <header class="wrap topbar">
-      <a class="brand" href="#home" aria-label="Owlio home">
-        <img src="assets/owlio-icon-128.png" alt="">
-        <span>Owlio</span>
-        <span class="brand-tag" id="version-tag">v1.0.32</span>
-      </a>
-      <nav class="nav" aria-label="Main navigation">
-        <a href="#features">Features</a>
-        <a href="#languages">Languages</a>
-        <a href="#compare">Compare</a>
-        <a href="#privacy">Privacy</a>
-        <a href="#faq">FAQ</a>
-        <a href="#more-apps">More Apps</a>
-        <button type="button" id="theme-toggle" class="theme-btn" title="Toggle Light / Dark theme" aria-label="Toggle Light / Dark theme"></button>
-        <a class="nav-cta" href="https://github.com/theshubzworld/OwliO">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
-          GitHub <span class="stars" id="stars"></span>
+    <header class="site-header">
+      <div class="container nav-inner">
+        <a href="#top" class="brand" aria-label="Owlio Home">
+          <img src="./assets/owlio-icon-128.png" alt="" class="brand-mark" width="36" height="36" />
+          <span>Owli<span class="brand-accent">o</span></span>
         </a>
-      </nav>
+
+        <nav class="nav-links" aria-label="Primary">
+          <a href="#features">Features</a>
+          <a href="#studio-look">Themes &amp; Languages</a>
+          <a href="#shortcuts">Shortcuts &amp; Models</a>
+          <a href="#compare">Compare</a>
+          <a href="#releases">Releases</a>
+          <a href="#more-apps">More Apps</a>
+        </nav>
+
+        <div class="nav-actions">
+          <div class="theme-switcher" role="group" aria-label="Theme Switcher">
+            <button type="button" class="theme-dot active" data-set-theme="paper" title="Warm Paper (Light) theme"></button>
+            <button type="button" class="theme-dot" data-set-theme="matcha" title="Matcha Cream (Light) theme"></button>
+            <button type="button" class="theme-dot" data-set-theme="dark" title="Carbon Dark theme"></button>
+            <button type="button" class="theme-dot" data-set-theme="espresso" title="Midnight Espresso (Dark) theme"></button>
+          </div>
+          <a
+            href="https://github.com/theshubzworld/OwliO"
+            target="_blank"
+            rel="noopener"
+            class="btn btn-secondary btn-sm"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path
+                d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55v-1.94c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.11 3.04.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.07.78 2.15v3.19c0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"
+              />
+            </svg>
+            <span class="btn-text-hide">GitHub</span>
+          </a>
+          <a
+            data-download-exe
+            href="https://github.com/theshubzworld/OwliO/releases/download/v1.0.32/Owlio-Setup-1.0.32.exe"
+            class="btn btn-primary btn-sm"
+          >
+            Get App <span class="btn-text-hide" data-latest-version>v1.0.32</span>
+          </a>
+        </div>
+      </div>
     </header>
-  </div>
 
-  <main id="home">
-
-    <!-- Hero -->
-    <section class="wrap hero-section">
-      <div class="hero-brand-intro">
-        <p class="section-eyebrow" style="margin-bottom: 8px; font-size: 0.68rem; letter-spacing: 0.2em; color: #7d5267; font-weight: 600;">YOUR LITTLE WRITING COMPANION</p>
-        <div class="hero-logo-box">
-          <img class="hero-logo" src="assets/owlio-logo.png" alt="Owlio" width="300" height="92">
-        </div>
-      </div>
-
-      <h1 class="hero-title">Speak naturally. <span>Watch it appear anywhere on Windows.</span></h1>
-      <p class="hero-lead">
-        A free voice typing companion that works in any text field. Press a shortcut, talk naturally, and get clean text, processed on your own PC.
-      </p>
-
-      <div class="hero-actions">
-        <a class="btn btn-primary" data-download-exe href="https://github.com/theshubzworld/OwliO/releases/download/v1.0.32/Owlio-Setup-1.0.32.exe">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          Download for Windows
-        </a>
-        <a class="btn btn-secondary" href="#features">See how it works</a>
-      </div>
-      <p class="hero-caption">
-        Free · Windows 10 / 11 (x64) · <a href="#download">What to expect before you install</a>
-      </p>
-
-      <!-- Animated demo -->
-      <div class="mockup-container">
-        <div class="mockup-card">
-          <div class="mockup-header">
-            <div class="mockup-dots" aria-hidden="true"><span></span><span></span><span></span></div>
-            <div class="mockup-title">Desktop voice overlay · works in Slack, Word, Notion, IDEs &amp; browsers</div>
-          </div>
-
-          <div class="pill-overlay-demo">
-            <div class="pill-avatar">
-              <img src="assets/owlio-icon-128.png" alt="">
-              <div class="pill-status">
-                <span class="pill-name">Owlio listening</span>
-                <span class="pill-desc">Local Whisper active</span>
-              </div>
+    <main id="top">
+      <!-- HERO -->
+      <section class="hero">
+        <div class="container hero-grid">
+          <div>
+            <div class="eyebrow">
+              <span class="rec-dot" aria-hidden="true"></span>
+              Offline Voice Typing Companion · Windows 10 / 11
             </div>
-            <div class="wave-bars" aria-hidden="true">
-              <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
-              <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
-            </div>
-            <div class="pill-shortcut">Hold F8</div>
-          </div>
-
-          <div class="stream-label">
-            <span class="lang-chip" id="demo-lang">English</span>
-            <span class="stream-app">typing into: Slack</span>
-          </div>
-          <div class="mockup-stream" aria-live="off">
-            <span id="demo-text">Hey team, the new release notes are ready. Transcription is fast, even fully offline.</span><span class="typing-cursor" aria-hidden="true"></span>
-          </div>
-
-          <div class="mockup-footer">
-            <div class="mockup-pills">
-              <span class="mockup-pill">On-device AI</span>
-              <span class="mockup-pill">Works offline</span>
-              <span class="mockup-pill">Any app, any text field</span>
-            </div>
-            <span class="mockup-os">Windows 10 / 11 · x64</span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Features -->
-    <section id="features" class="wrap">
-      <div class="section-head">
-        <p class="section-eyebrow">Built for daily flow</p>
-        <h2 class="section-title">Dictate with confidence</h2>
-        <p class="section-subtitle">Keep your hands on your work and let your thoughts move at the speed you speak.</p>
-      </div>
-
-      <div class="bento-grid">
-        <article class="bento-card wide">
-          <div class="bento-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v2M15 2v2M9 20v2M15 20v2M2 9h2M2 15h2M20 9h2M20 15h2"/></svg>
-          </div>
-          <h3>Local models on your PC — or optional cloud speech</h3>
-          <p>Run <strong>Whisper</strong>, <strong>Bodhan Flex</strong>, or <strong>Parakeet TDT</strong> (Underdog Bark 3.0 Pro) completely offline on CPU or NVIDIA GPU (CUDA 12.8) — or connect your own <strong>Groq Cloud</strong> or <strong>OpenAI Speech</strong> keys with zero local disk use.</p>
-          <div class="chip-row">
-            <span>Whisper · Bodhan Flex · Parakeet TDT</span>
-            <span>CPU or NVIDIA GPU</span>
-            <span>Optional Groq &amp; OpenAI</span>
-          </div>
-        </article>
-
-        <article class="bento-card">
-          <div class="bento-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>
-          </div>
-          <h3>Works in every app</h3>
-          <p>Trigger with a customizable push-to-talk or toggle shortcut (default <strong>F8</strong>) or the draggable floating bar — in VS Code, Slack, Outlook, Notion, terminals &amp; browsers.</p>
-        </article>
-
-        <article class="bento-card">
-          <div class="bento-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>
-          </div>
-          <h3>Flexible writing AI &amp; tones</h3>
-          <p>Keep pure verbatim text, or enable AI cleanup, voice rewrites, Hindi romanization &amp; summaries via <strong>Google AI Studio (Gemini)</strong>, <strong>OpenAI</strong> (incl. GPT-6 Luna), or local <strong>Ollama</strong>.</p>
-        </article>
-
-        <article class="bento-card">
-          <div class="bento-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h12l4 4v12H4z"/><path d="M8 12h8M8 16h5"/></svg>
-          </div>
-          <h3>Word book &amp; 2-hour meetings</h3>
-          <p>Teach custom spellings &amp; voice snippets, auto-learn from your edits, search dictation history, and record up to 2-hour meetings with two-pane transcripts &amp; AI summaries.</p>
-        </article>
-
-        <article class="bento-card">
-          <div class="bento-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8.5" cy="11" r="3"/><circle cx="15.5" cy="11" r="3"/><path d="M5 8l-1-4 4 2M19 8l1-4-4 2M5 11c0 5 3 8 7 8s7-3 7-8"/></svg>
-          </div>
-          <h3>7 companions &amp; pro mic controls</h3>
-          <p>Choose from 7 animated floating companions, Obsidian Dark or Alabaster Light themes, bar visibility options, live level meter, 5 s voice check, and Noise Suppression / AGC / Echo Cancellation.</p>
-        </article>
-      </div>
-    </section>
-
-    <!-- Languages -->
-    <section id="languages" class="languages-section">
-      <div class="wrap lang-showcase">
-        <div class="lang-content">
-          <p class="section-eyebrow">Universal speech recognition</p>
-          <h2>Over 100 languages, including the ones in between</h2>
-          <p>Draft a contract in English, reply in Spanish, or dictate in a regional Indian language. Owlio detects what you speak and writes it in the original script.</p>
-
-          <div class="lang-highlights">
-            <div class="lang-highlight-item">
-              <span class="lang-highlight-badge">100+</span>
-              <div class="lang-highlight-text">
-                <strong>Global multilingual Whisper</strong>
-                <span>Automatic detection across languages including Spanish, French, German, Japanese, Mandarin, Arabic, Russian, Portuguese, Italian, Korean, and Dutch.</span>
-              </div>
-            </div>
-            <div class="lang-highlight-item">
-              <span class="lang-highlight-badge">27</span>
-              <div class="lang-highlight-text">
-                <strong>Regional Indic languages via Bodhan Flex</strong>
-                <span>Including Bhojpuri, Odia, Maithili, Konkani, Haryanvi, Chhattisgarhi, Marathi, Tamil, Bengali, Telugu, Gujarati, Punjabi, Malayalam, and Kannada.</span>
-              </div>
-            </div>
-            <div class="lang-highlight-item">
-              <span class="lang-highlight-badge">Aa/अ</span>
-              <div class="lang-highlight-text">
-                <strong>Hinglish &amp; romanization</strong>
-                <span>Mix Hindi and English in one sentence. Keep Devanagari, or convert to English letters with Gemini.</span>
-              </div>
-            </div>
-          </div>
-          <p class="fine-print">Accuracy varies by language and by the model size you choose.</p>
-        </div>
-
-        <div class="lang-box">
-          <div class="tag-cloud-title">
-            <span>A sample of what you can speak</span>
-            <span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--plum)">Original script preserved</span>
-          </div>
-          <div class="tag-cloud">
-            <span class="lang-tag highlight">English</span>
-            <span class="lang-tag">Español</span>
-            <span class="lang-tag">Français</span>
-            <span class="lang-tag">Deutsch</span>
-            <span class="lang-tag">日本語</span>
-            <span class="lang-tag">中文</span>
-            <span class="lang-tag highlight">हिन्दी</span>
-            <span class="lang-tag">العربية</span>
-            <span class="lang-tag">Русский</span>
-            <span class="lang-tag">Português</span>
-            <span class="lang-tag">Italiano</span>
-            <span class="lang-tag">한국어</span>
-            <span class="lang-tag highlight">Hinglish</span>
-            <span class="lang-tag">বাংলা</span>
-            <span class="lang-tag">தமிழ்</span>
-            <span class="lang-tag">తెలుగు</span>
-            <span class="lang-tag">मराठी</span>
-            <span class="lang-tag">Bhojpuri</span>
-            <span class="lang-tag">ગુજરાતી</span>
-            <span class="lang-tag">Nederlands</span>
-            <span class="lang-tag">Polski</span>
-            <span class="lang-tag">Türkçe</span>
-            <span class="lang-tag">Tiếng Việt</span>
-            <span class="lang-tag">and many more</span>
-          </div>
-
-          <div class="script-demo-box">
-            <div class="script-demo-head"><span>Romanization preview</span><span>Gemini converter</span></div>
-            <div class="script-bubble">
-              <small>You say (Hindi)</small>
-              कल शाम की मीटिंग का सारांश भेज दिया है।
-            </div>
-            <div class="script-bubble result">
-              <small>Owlio writes (Roman Hinglish)</small>
-              Kal shaam ki meeting ka saaransh bhej diya hai.
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Privacy -->
-    <section id="privacy" class="privacy-section">
-      <div class="wrap privacy-wrap">
-        <div>
-          <p class="section-eyebrow">Privacy by architecture</p>
-          <h2 class="section-title">Clear boundaries about what leaves your PC</h2>
-          <p class="lead">With local models, speech recognition happens entirely on your machine. Cloud AI providers are contacted only when you explicitly turn on a cloud feature.</p>
-          <div class="privacy-links">
-            <a class="btn btn-secondary" href="legal/privacy-notice.html">Privacy Notice →</a>
-            <a class="btn btn-secondary" href="legal/terms-of-use.html">Terms of Use →</a>
-          </div>
-        </div>
-        <ul class="privacy-list">
-          <li class="privacy-item">
-            <strong>Zero reporting in Guest Mode</strong>
-            <span>Guest Mode sends no usage data at all. If you optionally sign in, basic app-health events never include audio recordings, dictated text, API keys, or email addresses.</span>
-          </li>
-          <li class="privacy-item">
-            <strong>History stays on your drive</strong>
-            <span>Dictation logs, custom vocabulary, snippets, and drafts live in your private Windows user profile, with API keys encrypted via Windows DPAPI.</span>
-          </li>
-          <li class="privacy-item">
-            <strong>Cloud AI is strictly optional</strong>
-            <span>Stay 100% local (including local Ollama rewrites), or connect your own Gemini, OpenAI, or Groq API keys only when you want them.</span>
-          </li>
-          <li class="privacy-item">
-            <strong>Free, no payment card required</strong>
-            <span>No subscription fees under current terms. Any future paid add-on will need your explicit, separate approval.</span>
-          </li>
-        </ul>
-      </div>
-    </section>
-
-    <!-- Compare -->
-    <section id="compare" class="wrap" style="padding-bottom: 24px;">
-      <div class="section-head" style="margin-bottom: 32px;">
-        <p class="section-eyebrow">Owlio at a glance</p>
-        <h2 class="section-title">Owlio vs Wispr Flow</h2>
-        <p class="section-subtitle">Local-first, open-source dictation on Windows without subscriptions or mandatory cloud accounts.</p>
-      </div>
-
-      <div class="compare-card">
-        <table class="compare-table">
-          <thead>
-            <tr>
-              <th>Capability</th>
-              <th class="col-owlio">Owlio</th>
-              <th>Wispr Flow</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>Price</td>
-              <td class="col-owlio">Free, open source (MIT)</td>
-              <td>Paid subscription, limited free plan</td>
-            </tr>
-            <tr>
-              <td>Works offline</td>
-              <td class="col-owlio">Yes, with local models</td>
-              <td>No, cloud processing</td>
-            </tr>
-            <tr>
-              <td>Your audio leaves your PC</td>
-              <td class="col-owlio">Not in local mode</td>
-              <td>Yes</td>
-            </tr>
-            <tr>
-              <td>Account required</td>
-              <td class="col-owlio">No (Guest Mode)</td>
-              <td>Yes</td>
-            </tr>
-            <tr>
-              <td>Indic &amp; Hinglish romanization</td>
-              <td class="col-owlio">100+ global + 27 Indic + Hinglish</td>
-              <td>General multilingual</td>
-            </tr>
-            <tr>
-              <td>Platforms</td>
-              <td class="col-owlio">Windows 10 / 11 (x64)</td>
-              <td>Mac, Windows, iOS, Android</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="compare-note">Wispr Flow details reflect its public pages as of October 2026 and may change.</p>
-    </section>
-
-    <!-- Download -->
-    <section id="download" class="wrap">
-      <div class="download-card">
-        <div class="download-info">
-          <h2>Get Owlio for Windows</h2>
-          <p>The installer includes the desktop app, setup assistant, and companion overlay. Speech models download on demand.</p>
-          <div class="meta-tags">
-            <span class="meta-tag" id="version-meta">Version 1.0.32</span>
-            <span class="meta-tag">Windows 10 / 11 (x64)</span>
-            <span class="meta-tag">SHA-256 published</span>
-            <span class="meta-tag">MIT-licensed source</span>
-          </div>
-          <div class="download-buttons">
-            <a class="btn btn-primary" data-download-exe href="https://github.com/theshubzworld/OwliO/releases/download/v1.0.32/Owlio-Setup-1.0.32.exe">Download Owlio (x64)</a>
-            <a class="btn btn-secondary" href="https://github.com/theshubzworld/OwliO/releases" target="_blank" rel="noopener">All releases &amp; SHA-256</a>
-            <a class="btn" href="https://buymeacoffee.com/shubzworld" target="_blank" rel="noopener" style="background:#ffdd00; color:#181920; border:1px solid #181920;">☕ Buy Me a Coffee</a>
-          </div>
-        </div>
-
-        <aside class="expect-box" aria-labelledby="expect-title">
-          <h3 id="expect-title">What to expect</h3>
-          <ul>
-            <li><strong>No account needed.</strong> Use Owlio as a guest with every local feature. Signing in is optional and uses the <a href="legal/terms-of-use.html">Terms of Use</a> and <a href="legal/privacy-notice.html">Privacy Notice</a>.</li>
-            <li><strong>Unsigned installer.</strong> Windows SmartScreen may show a warning. Verify the SHA-256 hash against the official GitHub Release before running.</li>
-            <li><strong>No reporting as a guest.</strong> Usage counts are sent only if you sign in, and never include audio, text, API keys, or email.</li>
-          </ul>
-        </aside>
-      </div>
-    </section>
-
-    <!-- FAQ -->
-    <section id="faq" class="wrap">
-      <div class="section-head">
-        <p class="section-eyebrow">Got questions?</p>
-        <h2 class="section-title">Frequently asked questions</h2>
-      </div>
-
-      <div class="faq-list">
-        <details class="faq-item" open>
-          <summary>How many languages does Owlio support?</summary>
-          <p>Over 100. The multilingual Whisper models recognize around 100 world languages with automatic detection. Bodhan Flex adds 27 regional Indic languages and dialects, with optional Roman Hinglish conversion. Accuracy varies by language and model size.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary>Does Owlio send my voice or text to external servers?</summary>
-          <p>Not when you use local speech models. Recognition runs on your CPU or NVIDIA GPU. If you choose a cloud speech provider (such as Groq) or AI rewrites (such as Gemini), only the audio or text for that specific action is sent, using your own configuration.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary>Can I use Owlio completely offline?</summary>
-          <p>Yes. In Guest Mode no account or daily check is needed — once your local speech model is downloaded, local dictation works completely offline with zero network calls.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary>Why does Windows show a SmartScreen warning?</summary>
-          <p>The installers are currently unsigned, so SmartScreen may ask you to confirm. Check the SHA-256 hash of your download against the one on the official GitHub Release, and you can also read or build from the MIT-licensed source.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary>Do I need to install Python or other packages?</summary>
-          <p>No. The installer sets up the app, and the guided setup downloads its own private, isolated Python runtime and speech model packages.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary>Is Owlio free and open-source?</summary>
-          <p>Yes. The desktop source is MIT-licensed on GitHub, and Owlio is free with no account required. Guest Mode gives you every local feature with zero telemetry; signing in is strictly optional.</p>
-        </details>
-      </div>
-    </section>
-
-    <!-- More Apps -->
-    <section id="more-apps" class="wrap" style="padding-top: 24px;">
-      <div class="section-head" style="margin-bottom: 32px;">
-        <p class="section-eyebrow">More apps by Shubz World</p>
-        <h2 class="section-title">Another free, local-first Windows tool</h2>
-      </div>
-
-      <div class="more-apps-card">
-        <div class="more-apps-left">
-          <img class="more-apps-icon" src="assets/recordme-mark.svg" alt="Recordme icon" width="68" height="68">
-          <div class="more-apps-info">
-            <div class="more-apps-title-row">
-              <h3>Recordme</h3>
-              <span class="more-apps-badge">Screen Recorder &amp; Snip · Windows 10 / 11</span>
-              <span class="more-apps-badge green">Free · Apache 2.0</span>
-            </div>
-            <p>
-              A free Windows system-tray capture &amp; motion studio: smart auto-zoom screen recording with synced system audio, 5 ms freeze-frame screenshots with auto window snap, 13-tool Paint Studio, and 65 ms offline Windows OCR — no account and no subscription.
+            <h1>
+              Speak naturally.<br />
+              Watch it appear <span class="accent">anywhere.</span>
+            </h1>
+            <p class="hero-sub">
+              A free, open-source Windows voice typing companion for every text field — powered on-device by
+              <strong>Whisper</strong>, <strong>Bodhan Flex</strong> &amp; <strong>Parakeet TDT</strong> across 100+
+              languages, 27 regional Indic languages, and seamless <strong>Hinglish</strong>.
             </p>
-            <div class="chip-row" style="margin-top: 14px;">
-              <span>Auto-Zoom &amp; Spring Cursors</span>
-              <span>5 ms Freeze-Frame Snip</span>
-              <span>65 ms Offline OCR</span>
-              <span>100% Local</span>
+
+            <div class="hero-cta-row">
+              <a
+                data-download-exe
+                href="https://github.com/theshubzworld/OwliO/releases/download/v1.0.32/Owlio-Setup-1.0.32.exe"
+                class="btn btn-primary btn-lg"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                <span>Download for Windows</span>
+              </a>
+              <a
+                href="https://github.com/theshubzworld/OwliO/releases"
+                target="_blank"
+                rel="noopener"
+                class="btn btn-secondary btn-lg"
+              >
+                Releases &amp; SHA-256
+              </a>
+            </div>
+
+            <div class="release-meta">
+              <span class="meta-pill">Version: <strong data-latest-version>v1.0.32</strong></span>
+              <span class="meta-pill">Installer: <strong id="latest-size">160.6 MB</strong></span>
+              <span class="meta-pill">Account: <strong>Guest Mode (None)</strong></span>
+              <span class="meta-pill">License: <strong>MIT Open Source</strong></span>
+            </div>
+
+            <p class="smartscreen-note">
+              Guided setup installs Owlio's isolated portable Python &amp; speech models on demand. Unsigned MIT build:
+              verify the SHA-256 hash on GitHub Releases or review <a href="#faq">what to expect before installing</a>.
+            </p>
+          </div>
+
+          <!-- Interactive Owlio Voice Studio Monitor -->
+          <div class="monitor-wrap">
+            <div class="studio-monitor" aria-label="Interactive Owlio Voice Dictation Preview">
+              <div class="monitor-chrome">
+                <div class="traffic-lights" aria-hidden="true">
+                  <span></span><span></span><span></span>
+                </div>
+                <div class="monitor-title" id="monitor-title">Owlio · Floating Overlay · Slack</div>
+              </div>
+
+              <div class="voice-viewport">
+                <div class="voice-hud-row">
+                  <span class="wipe-badge wipe-badge-left" id="wipe-badge-left">Trigger · Hold F8</span>
+                  <span class="wipe-badge wipe-badge-right" id="wipe-badge-right">Local Whisper · Offline</span>
+                </div>
+
+                <!-- Floating Companion Pill -->
+                <div class="owlio-pill">
+                  <div class="owlio-pill-left">
+                    <img src="./assets/owlio-icon-128.png" alt="" width="34" height="34" />
+                    <div class="owlio-pill-meta">
+                      <span class="owlio-pill-name">Owlio listening</span>
+                      <span class="owlio-pill-engine" id="pill-engine">Local Whisper active · CPU / CUDA</span>
+                    </div>
+                  </div>
+                  <div class="wave-bars" aria-hidden="true">
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                  </div>
+                  <span class="pill-keycap">Hold F8</span>
+                </div>
+
+                <!-- Live Dictation Stream -->
+                <div class="dictation-window">
+                  <div class="dictation-bar">
+                    <span class="dictation-lang-pill" id="demo-lang">English</span>
+                    <span id="demo-app">typing into: Slack</span>
+                  </div>
+                  <div class="dictation-stream" aria-live="off">
+                    <span id="demo-text">Hey team, the new release notes are ready. Transcription is fast, even fully offline.</span><span class="typing-cursor" aria-hidden="true"></span>
+                  </div>
+                </div>
+
+                <div class="voice-desc-bar">
+                  <div>
+                    <div class="voice-desc-title" id="voice-desc-title">On-Device Whisper · English</div>
+                    <div class="voice-desc-sub" id="voice-desc-sub">Speaks directly into Slack, Word, Notion, VS Code or any text field.</div>
+                  </div>
+                  <span class="voice-desc-est" id="voice-desc-est">0 cloud calls</span>
+                </div>
+              </div>
+
+              <div class="monitor-dock">
+                <div class="dock-tabs" role="tablist" aria-label="Live Dictation Preview Modes">
+                  <button type="button" class="dock-tab active" data-mode="en"><kbd>EN</kbd> English</button>
+                  <button type="button" class="dock-tab" data-mode="hi"><kbd>HI</kbd> हिन्दी</button>
+                  <button type="button" class="dock-tab" data-mode="hinglish"><kbd>Aa</kbd> Hinglish</button>
+                  <button type="button" class="dock-tab" data-mode="dev"><kbd>DEV</kbd> Technical</button>
+                </div>
+                <div class="dock-status" id="dock-status">Hold F8 · Release to Insert</div>
+              </div>
             </div>
           </div>
         </div>
-        <div class="more-apps-actions">
-          <a class="btn btn-primary" href="https://theshubzworld.github.io/RecordME/" target="_blank" rel="noopener">
-            Visit Recordme Website
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
-          </a>
-          <a class="btn btn-secondary" href="https://github.com/theshubzworld/RecordME" target="_blank" rel="noopener">GitHub Repo</a>
+      </section>
+
+      <!-- METRICS -->
+      <section class="metrics-strip" aria-label="Owlio highlights">
+        <div class="container metrics-grid">
+          <div class="metric-card">
+            <div class="metric-val">100<span class="accent">+</span></div>
+            <div class="metric-label">Global Whisper languages</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val">27 <span class="accent">Indic</span></div>
+            <div class="metric-label">Regional languages via Bodhan Flex</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val">2 <span class="accent">hr</span></div>
+            <div class="metric-label">Resumable meeting transcripts</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val">7 <span class="accent">Owls</span></div>
+            <div class="metric-label">Animated floating companions</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val">$0 <span class="accent">/mo</span></div>
+            <div class="metric-label">Offline Guest Mode · MIT License</div>
+          </div>
         </div>
-      </div>
-    </section>
-  </main>
+      </section>
 
-  <footer class="footer">
-    <div class="wrap footer-content">
-      <div class="footer-brand">
-        <img src="assets/owlio-icon-128.png" alt="">
-        <span>Owlio</span>
-      </div>
-      <nav class="footer-links" aria-label="Footer navigation">
-        <a href="https://github.com/theshubzworld/OwliO">GitHub</a>
-        <a href="https://github.com/theshubzworld/OwliO/releases">All releases</a>
-        <a href="https://theshubzworld.github.io/RecordME/" target="_blank" rel="noopener">Recordme</a>
-        <a href="https://buymeacoffee.com/shubzworld" target="_blank" rel="noopener">Support ☕</a>
-        <a href="legal/terms-of-use.html">Terms of Use</a>
-        <a href="legal/privacy-notice.html">Privacy Notice</a>
-        <a href="mailto:shubzveo@gmail.com">Contact</a>
-      </nav>
-    </div>
-    <div class="wrap">
-      <div class="footer-maker">
-        <div class="maker-id">
-          <img class="maker-avatar" src="https://avatars.githubusercontent.com/u/176368083?v=4&s=64" alt="Shubz World" width="28" height="28">
-          <span>Built by <strong>Shubz World</strong></span>
+      <!-- FEATURES -->
+      <section class="section" id="features">
+        <div class="container">
+          <div class="section-head">
+            <div class="section-kicker">Built For Daily Flow</div>
+            <h2>Dictate at the speed you think — in any Windows app.</h2>
+            <p>
+              Keep your hands on your work. Press <code>F8</code> (or your own hotkey), speak naturally, and let Owlio
+              insert clean text right where your cursor sits — on CPU or NVIDIA GPU.
+            </p>
+          </div>
+
+          <div class="features-grid">
+            <article class="feature-card">
+              <div class="feature-icon-row">
+                <span class="feature-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v2M15 2v2M9 20v2M15 20v2M2 9h2M2 15h2M20 9h2M20 15h2"/></svg>
+                </span>
+                <span class="feature-tag">Local · Cloud</span>
+              </div>
+              <h3>Local Speech Engines &amp; Optional Cloud</h3>
+              <p>Run completely offline on your PC or plug in your own zero-disk cloud speech API keys.</p>
+              <ul class="feature-bullets">
+                <li><strong>Whisper</strong>, <strong>Bodhan Flex</strong> &amp; <strong>Parakeet TDT</strong> (Bark 3.0 Pro)</li>
+                <li>Runs on CPU or NVIDIA GPU (<code>CUDA 12.8</code>)</li>
+                <li>Optional <strong>Groq Cloud</strong> &amp; <strong>OpenAI Speech</strong> keys</li>
+              </ul>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-icon-row">
+                <span class="feature-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>
+                </span>
+                <span class="feature-tag">Hold F8</span>
+              </div>
+              <h3>Works in Every Windows App</h3>
+              <p>Native .NET 8 Windows helper handles global shortcuts, text focus, and safe insertion.</p>
+              <ul class="feature-bullets">
+                <li>Push-to-talk or toggle shortcut (default <code>F8</code>, customizable)</li>
+                <li>Draggable floating bar that never steals window focus</li>
+                <li>Works in VS Code, Slack, Outlook, Notion, browsers &amp; terminals</li>
+              </ul>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-icon-row">
+                <span class="feature-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                </span>
+                <span class="feature-tag">100+ · 27 Indic</span>
+              </div>
+              <h3>Multilingual, Indic &amp; Hinglish</h3>
+              <p>Speak in global or regional Indian languages — keep original script or romanize cleanly.</p>
+              <ul class="feature-bullets">
+                <li>100+ global languages with automatic detection</li>
+                <li>27 regional Indic languages via <strong>Bodhan Flex</strong></li>
+                <li>Mix Hindi &amp; English with optional Gemini Roman Hinglish</li>
+              </ul>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-icon-row">
+                <span class="feature-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>
+                </span>
+                <span class="feature-tag">Writing AI</span>
+              </div>
+              <h3>Flexible Writing AI &amp; Voice Rewrites</h3>
+              <p>Keep pure offline verbatim text, or turn on smart cleanup and selection rewrites.</p>
+              <ul class="feature-bullets">
+                <li>Offline <strong>Basic Punctuation</strong> preserves Technical/code casing</li>
+                <li>AI cleanup, tones &amp; voice rewrites via <strong>Gemini</strong> or <strong>OpenAI</strong></li>
+                <li>100% local rewrites &amp; meeting summaries via <strong>Ollama</strong></li>
+              </ul>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-icon-row">
+                <span class="feature-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h12l4 4v12H4z"/><path d="M8 12h8M8 16h5"/></svg>
+                </span>
+                <span class="feature-tag">2-Hr Meetings</span>
+              </div>
+              <h3>Word Book, Snippets &amp; Notetaker</h3>
+              <p>Teach Owlio your vocabulary once and capture long meetings without losing a word.</p>
+              <ul class="feature-bullets">
+                <li>Custom dictionary, voice snippets &amp; learned spelling corrections</li>
+                <li>Searchable dictation history &amp; crash-safe recovery checkpoints</li>
+                <li>Record up to <strong>2-hour meetings</strong> with two-pane transcripts</li>
+              </ul>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-icon-row">
+                <span class="feature-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8.5" cy="11" r="3"/><circle cx="15.5" cy="11" r="3"/><path d="M5 8l-1-4 4 2M19 8l1-4-4 2M5 11c0 5 3 8 7 8s7-3 7-8"/></svg>
+                </span>
+                <span class="feature-tag">7 Companions</span>
+              </div>
+              <h3>Companions &amp; Pro Mic Controls</h3>
+              <p>Personalize your desktop companion and dial in crystal-clear microphone input.</p>
+              <ul class="feature-bullets">
+                <li>7 animated floating companions + visibility controls</li>
+                <li><strong>Obsidian Dark</strong> &amp; <strong>Alabaster Light</strong> desktop themes</li>
+                <li>Live level meter, 5 s voice check &amp; Noise Suppression / AGC / AEC</li>
+              </ul>
+            </article>
+          </div>
         </div>
-        <div class="maker-socials">
-          <a class="social-pill social-pill-coffee" href="https://buymeacoffee.com/shubzworld" target="_blank" rel="noopener" aria-label="Buy Me a Coffee shubzworld">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
-            Buy Me a Coffee
-          </a>
-          <a class="social-pill" href="https://theinstadna.com" target="_blank" rel="noopener" aria-label="Website theinstadna.com">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-            theinstadna.com
-          </a>
-          <a class="social-pill" href="https://github.com/theshubzworld" target="_blank" rel="noopener" aria-label="GitHub @theshubzworld">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55v-1.94c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.11 3.04.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.07.78 2.15v3.19c0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
-            @theshubzworld
-          </a>
-          <a class="social-pill" href="https://instagram.com/theinstadna" target="_blank" rel="noopener" aria-label="Instagram @theinstadna">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
-            @theinstadna
-          </a>
-          <a class="social-pill" href="https://instagram.com/shubz.ai.labs" target="_blank" rel="noopener" aria-label="Instagram @shubz.ai.labs">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
-            @shubz.ai.labs
-          </a>
+      </section>
+
+      <!-- INTERACTIVE THEMES & LANGUAGES SHOWCASE -->
+      <section class="section" id="studio-look">
+        <div class="container">
+          <div class="showcase-panel">
+            <div>
+              <div class="section-kicker">Light &amp; Dark Themes · Universal Speech</div>
+              <h2 style="margin: 0 0 10px; font-size: clamp(1.55rem, 2.6vw, 2.08rem); font-weight: 800; letter-spacing: -0.03em;">
+                Switch themes live — preview 100+ languages &amp; Hinglish.
+              </h2>
+              <p style="margin: 0; color: var(--ink-muted); font-size: 0.94rem;">
+                Try all 4 Shubz World site themes right on this page and explore how Owlio handles Devanagari, Roman
+                Hinglish, 27 Indic languages, and in-place voice rewrites:
+              </p>
+
+              <div class="control-group-label">1. Site Theme (Light &amp; Dark — switches live)</div>
+              <div class="swatch-grid" id="theme-grid"></div>
+
+              <div class="control-group-label">2. Language &amp; Script Pipeline Preview</div>
+              <div class="caption-pills" id="script-pills"></div>
+            </div>
+
+            <div class="lang-stage">
+              <div class="grade-hud-top">
+                <span class="grade-pill" id="showcase-theme-badge">Site · Warm Paper</span>
+                <span class="grade-pill" id="showcase-mode-badge">Pipeline · Gemini Converter</span>
+              </div>
+
+              <div class="script-cards">
+                <div class="script-card">
+                  <div class="script-card-label">
+                    <span id="script-input-label">You speak (Hindi / Mixed)</span>
+                    <span id="script-input-meta">Local Whisper / Bodhan Flex</span>
+                  </div>
+                  <div class="script-card-text" id="script-input-text">
+                    कल शाम की मीटिंग का सारांश भेज दिया है, प्लीज़ चेक कर लेना।
+                  </div>
+                </div>
+
+                <div class="script-card output">
+                  <div class="script-card-label">
+                    <span id="script-output-label">Owlio writes (Roman Hinglish)</span>
+                    <span id="script-output-meta">Clean Latin script</span>
+                  </div>
+                  <div class="script-card-text" id="script-output-text">
+                    Kal shaam ki meeting ka saaransh bhej diya hai, please check kar lena.
+                  </div>
+                </div>
+              </div>
+
+              <div class="lang-cloud" aria-label="Sample supported languages">
+                <span class="lang-chip hi">English</span>
+                <span class="lang-chip hi">हिन्दी</span>
+                <span class="lang-chip hi">Hinglish</span>
+                <span class="lang-chip">Español</span>
+                <span class="lang-chip">Français</span>
+                <span class="lang-chip">Deutsch</span>
+                <span class="lang-chip">日本語</span>
+                <span class="lang-chip">中文</span>
+                <span class="lang-chip">বাংলা</span>
+                <span class="lang-chip">தமிழ்</span>
+                <span class="lang-chip">తెలుగు</span>
+                <span class="lang-chip">मराठी</span>
+                <span class="lang-chip">Bhojpuri</span>
+                <span class="lang-chip">ગુજરાતી</span>
+                <span class="lang-chip">+85 more</span>
+              </div>
+
+              <div class="grade-hud-bottom">
+                <span id="showcase-caption-text">Speak naturally in Hindi + English and drop clean Roman Hinglish into chats &amp; emails.</span>
+                <span id="showcase-status-badge" style="color: #86efac; font-weight: 700;">Hinglish Ready ✓</span>
+              </div>
+            </div>
+          </div>
         </div>
+      </section>
+
+      <!-- SHORTCUTS & MODELS -->
+      <section class="section" id="shortcuts">
+        <div class="container">
+          <div class="section-head">
+            <div class="section-kicker">Hotkeys, Speech Models &amp; Privacy Controls</div>
+            <h2>Fast global shortcuts. Modular local &amp; cloud engines.</h2>
+            <p>Everything is configurable from Owlio's dashboard — without forcing an account or cloud subscription.</p>
+          </div>
+
+          <div class="shortcut-panel">
+            <div class="shortcut-tabs" role="tablist">
+              <button type="button" class="shortcut-tab active" data-tab="dictation">Dictation &amp; Hotkeys</button>
+              <button type="button" class="shortcut-tab" data-tab="models">Speech Models</button>
+              <button type="button" class="shortcut-tab" data-tab="privacy">Writing AI &amp; Privacy</button>
+            </div>
+            <div class="shortcut-list" id="shortcut-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- COMPARISON -->
+      <section class="section" id="compare">
+        <div class="container">
+          <div class="section-head">
+            <div class="section-kicker">Owlio At A Glance</div>
+            <h2>Local-first Windows dictation without subscriptions.</h2>
+            <p>Full offline speech models, Indic + Hinglish coverage, and transparent MIT open-source code.</p>
+          </div>
+
+          <div class="table-card">
+            <table class="compare-table">
+              <thead>
+                <tr>
+                  <th>Capability</th>
+                  <th class="col-owlio">Owlio</th>
+                  <th>Wispr Flow</th>
+                  <th>Windows Voice Typing</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Price &amp; License</td>
+                  <td class="col-owlio"><span class="check-yes">✓</span> Free, open source (MIT)</td>
+                  <td>Paid subscription, limited free tier</td>
+                  <td>Built into Windows</td>
+                </tr>
+                <tr>
+                  <td>Works Fully Offline</td>
+                  <td class="col-owlio"><span class="check-yes">✓</span> Yes, local CPU &amp; CUDA models</td>
+                  <td><span class="check-no">✕</span> Cloud processing</td>
+                  <td>Limited offline models</td>
+                </tr>
+                <tr>
+                  <td>Your Audio Stays On PC</td>
+                  <td class="col-owlio"><span class="check-yes">✓</span> 100% local in local mode</td>
+                  <td><span class="check-no">✕</span> Sent to cloud</td>
+                  <td>Cloud-assisted by default</td>
+                </tr>
+                <tr>
+                  <td>Account Required</td>
+                  <td class="col-owlio"><span class="check-yes">✓</span> No (Guest Mode, zero telemetry)</td>
+                  <td><span class="check-no">✕</span> Account required</td>
+                  <td>Microsoft ecosystem</td>
+                </tr>
+                <tr>
+                  <td>Indic &amp; Hinglish Romanization</td>
+                  <td class="col-owlio"><span class="check-yes">✓</span> 100+ global + 27 Indic + Hinglish</td>
+                  <td>General multilingual</td>
+                  <td>No Hinglish romanizer</td>
+                </tr>
+                <tr>
+                  <td>2-Hr Meetings &amp; Local Ollama Rewrites</td>
+                  <td class="col-owlio"><span class="check-yes">✓</span> Built-in Notetaker + Word Book</td>
+                  <td>Cloud rewrites only</td>
+                  <td><span class="check-no">✕</span> None</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="compare-note">Wispr Flow details reflect its public pages and may change.</p>
+        </div>
+      </section>
+
+      <!-- RELEASES & PRIVACY / BUILD FROM SOURCE -->
+      <section class="section" id="releases">
+        <div class="container trust-grid">
+          <div class="trust-card">
+            <div>
+              <div class="section-kicker">Latest Release · <span id="latest-date">Open Source on GitHub</span></div>
+              <h3>Owlio <span data-latest-version>v1.0.32</span> for Windows</h3>
+            </div>
+            <ul class="release-notes-list">
+              <li><strong>Multi-Engine Local STT:</strong> Faster-Whisper, Bodhan Flex (27 Indic languages), Parakeet TDT &amp; custom Hugging Face safetensors checkpoints.</li>
+              <li><strong>Guided Portable Setup:</strong> Installs its own isolated Python 3.11 runtime (SHA-256 verified) with CPU or NVIDIA CUDA 12.8 acceleration — no system Python needed.</li>
+              <li><strong>2-Hour Meeting Notetaker:</strong> Streams crash-safe 60s chunks with two-pane transcripts and optional Gemini / Ollama summaries.</li>
+              <li><strong>7 Companions &amp; Pro Audio:</strong> Obsidian Dark / Alabaster Light themes, floating bar visibility controls, 5 s voice check &amp; Noise Suppression / AGC / AEC.</li>
+            </ul>
+            <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+              <a
+                data-download-exe
+                href="https://github.com/theshubzworld/OwliO/releases/download/v1.0.32/Owlio-Setup-1.0.32.exe"
+                class="btn btn-primary btn-sm"
+              >
+                Installer (<span data-latest-version>v1.0.32</span>)
+              </a>
+              <a
+                href="https://github.com/theshubzworld/OwliO/releases"
+                target="_blank"
+                rel="noopener"
+                class="btn btn-secondary btn-sm"
+              >
+                All Releases &amp; SHA-256
+              </a>
+              <span style="font-family:var(--font-mono); font-size:0.78rem; color:var(--ink-soft); margin-left:auto;">
+                Stars: <strong id="repo-stars" style="color:var(--ink);">—</strong>
+              </span>
+            </div>
+          </div>
+
+          <div class="trust-card">
+            <div>
+              <div class="section-kicker">Privacy Architecture &amp; Build From Source</div>
+              <h3>Zero reporting in Guest Mode. MIT open source.</h3>
+            </div>
+            <p style="margin:0; font-size:0.91rem; color:var(--ink-muted);">
+              Dictation history, Word Book, snippets, and DPAPI-encrypted API keys stay in
+              <code>%APPDATA%\Owlio\</code>. Cloud providers are contacted only when you explicitly turn them on.
+            </p>
+            <pre class="code-block"><code>git clone https://github.com/theshubzworld/OwliO.git
+cd OwliO
+npm install
+npm run build
+npm start        # or: npm run package</code></pre>
+            <div class="legal-row">
+              <a href="legal/privacy-notice.html">Privacy Notice →</a>
+              <a href="legal/terms-of-use.html">Terms of Use →</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- FAQ -->
+      <section class="section" id="faq" style="padding-top: 20px;">
+        <div class="container">
+          <div class="section-head" style="margin-bottom: 24px;">
+            <div class="section-kicker">What To Expect</div>
+            <h2>Frequently asked questions.</h2>
+          </div>
+
+          <div class="faq-grid">
+            <details class="faq-item" open>
+              <summary>How many languages does Owlio support?</summary>
+              <p>Over 100. Multilingual Whisper handles ~100 global languages with automatic detection, and Bodhan Flex adds 27 regional Indic languages and dialects with optional Gemini Roman Hinglish conversion.</p>
+            </details>
+
+            <details class="faq-item" open>
+              <summary>Does Owlio send my voice or text to external servers?</summary>
+              <p>Not in local mode. Speech recognition runs on your CPU or NVIDIA GPU. Cloud STT (Groq/OpenAI) or AI rewrites (Gemini) are strictly opt-in using your own configuration.</p>
+            </details>
+
+            <details class="faq-item">
+              <summary>Can I use Owlio completely offline without an account?</summary>
+              <p>Yes. Guest Mode gives you every local feature with zero account and zero telemetry. Once a local speech model is downloaded, dictation works with zero network calls.</p>
+            </details>
+
+            <details class="faq-item">
+              <summary>Why does Windows show a SmartScreen warning?</summary>
+              <p>The installer is currently unsigned. Verify the SHA-256 hash against the official GitHub Release before running, or build directly from the MIT-licensed repository.</p>
+            </details>
+
+            <details class="faq-item">
+              <summary>Do I need to install Python or CUDA packages myself?</summary>
+              <p>No. Guided setup downloads Owlio's own private, SHA-256-verified portable Python runtime and speech libraries into your chosen storage folder.</p>
+            </details>
+
+            <details class="faq-item">
+              <summary>Is Owlio really free and open source?</summary>
+              <p>Yes. The desktop app is MIT-licensed on GitHub with no subscription or payment card required. Third-party open-weights speech models retain their respective licenses.</p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <!-- MORE APPS BY SHUBZ WORLD -->
+      <section class="section" id="more-apps" style="padding-top: 24px;">
+        <div class="container">
+          <div class="section-head" style="margin-bottom: 24px;">
+            <div class="section-kicker">More Apps by Shubz World</div>
+            <h2>Companion Windows creator tools built with the same local-first craft.</h2>
+          </div>
+
+          <div class="more-apps-stack">
+            <!-- SliceRing -->
+            <div class="more-app-card">
+              <div class="more-app-left">
+                <img
+                  src="./assets/slicering-icon-128.png"
+                  alt="SliceRing icon"
+                  class="more-app-icon"
+                  width="64"
+                  height="64"
+                />
+                <div class="more-app-info">
+                  <div class="more-app-title-row">
+                    <h3>SliceRing</h3>
+                    <span class="feature-tag">Radial File Wheel · Windows 10 / 11</span>
+                    <span class="feature-tag" style="color: var(--emerald);">Live Exact-KB</span>
+                  </div>
+                  <p>
+                    Hold <code>Space</code> on any file in Explorer or Desktop and flick onto 35+ instant local actions
+                    — live exact-KB image compression with Hold-to-Compare, visual audio/video trimmer, clip
+                    partitioning, 600 DPI PDF to PNG, and one-click safe Undo.
+                  </p>
+                  <div class="more-app-pills">
+                    <span>Hold Space Wheel</span>
+                    <span>Live Exact-KB Compressor</span>
+                    <span>5 Engines Bundled</span>
+                  </div>
+                </div>
+              </div>
+              <div class="more-app-actions">
+                <a
+                  href="https://theshubzworld.github.io/SliceRing/"
+                  target="_blank"
+                  rel="noopener"
+                  class="btn btn-primary btn-sm"
+                >
+                  Visit SliceRing Website
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M7 17 17 7" />
+                    <path d="M7 7h10v10" />
+                  </svg>
+                </a>
+                <a
+                  href="https://github.com/theshubzworld/SliceRing"
+                  target="_blank"
+                  rel="noopener"
+                  class="btn btn-secondary btn-sm"
+                >
+                  GitHub Repo
+                </a>
+              </div>
+            </div>
+
+            <!-- ShutDaCut -->
+            <div class="more-app-card">
+              <div class="more-app-left">
+                <img
+                  src="./assets/shutdacut-icon-128.png"
+                  alt="ShutDaCut icon"
+                  class="more-app-icon"
+                  width="64"
+                  height="64"
+                />
+                <div class="more-app-info">
+                  <div class="more-app-title-row">
+                    <h3>ShutDaCut</h3>
+                    <span class="feature-tag">AI Video Studio · Windows 10 / 11</span>
+                    <span class="feature-tag" style="color: var(--emerald);">NVENC + NGX 4K</span>
+                  </div>
+                  <p>
+                    Free, local-first Windows video editor with a 60fps multi-track timeline, Groq Whisper word-synced
+                    lyrics &amp; Hinglish karaoke, Premiere-style Color &amp; WebAudio EQ, 4 Studio Themes, and NVIDIA
+                    NGX 4K upscaling.
+                  </p>
+                  <div class="more-app-pills">
+                    <span>60fps Timeline</span>
+                    <span>Word-Synced Karaoke</span>
+                    <span>NVENC + NGX 4K</span>
+                  </div>
+                </div>
+              </div>
+              <div class="more-app-actions">
+                <a
+                  href="https://theshubzworld.github.io/ShutDaCut/"
+                  target="_blank"
+                  rel="noopener"
+                  class="btn btn-primary btn-sm"
+                >
+                  Visit ShutDaCut Website
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M7 17 17 7" />
+                    <path d="M7 7h10v10" />
+                  </svg>
+                </a>
+                <a
+                  href="https://github.com/theshubzworld/ShutDaCut"
+                  target="_blank"
+                  rel="noopener"
+                  class="btn btn-secondary btn-sm"
+                >
+                  GitHub Repo
+                </a>
+              </div>
+            </div>
+
+            <!-- Recordme -->
+            <div class="more-app-card">
+              <div class="more-app-left">
+                <img
+                  src="./assets/recordme-icon-128.png"
+                  alt="Recordme icon"
+                  class="more-app-icon"
+                  width="64"
+                  height="64"
+                />
+                <div class="more-app-info">
+                  <div class="more-app-title-row">
+                    <h3>Recordme</h3>
+                    <span class="feature-tag">Screen Recorder &amp; Snip · Windows 10 / 11</span>
+                    <span class="feature-tag" style="color: var(--emerald);">Offline OCR</span>
+                  </div>
+                  <p>
+                    System-tray Windows capture &amp; motion studio. 5 ms freeze-frame screenshots with Win32 auto
+                    window snap, 13-tool Paint Studio, 65 ms offline Windows OCR, and zero-drift 60fps auto-zoom screen
+                    recording.
+                  </p>
+                  <div class="more-app-pills">
+                    <span>Smart Auto-Zoom</span>
+                    <span>13 Paint Tools</span>
+                    <span>65 ms Offline OCR</span>
+                  </div>
+                </div>
+              </div>
+              <div class="more-app-actions">
+                <a
+                  href="https://theshubzworld.github.io/RecordME/"
+                  target="_blank"
+                  rel="noopener"
+                  class="btn btn-primary btn-sm"
+                >
+                  Visit Recordme Website
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M7 17 17 7" />
+                    <path d="M7 7h10v10" />
+                  </svg>
+                </a>
+                <a
+                  href="https://github.com/theshubzworld/RecordME"
+                  target="_blank"
+                  rel="noopener"
+                  class="btn btn-secondary btn-sm"
+                >
+                  GitHub Repo
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- BOTTOM CTA -->
+      <section class="section" style="padding-top: 24px;">
+        <div class="container">
+          <div class="cta-banner">
+            <div>
+              <h2>Ready to speak instead of typing?</h2>
+              <p>Install Owlio locally on Windows — free, MIT open source, offline Guest Mode, 100+ languages &amp; Hinglish.</p>
+            </div>
+            <div style="display:flex; gap:12px; flex-wrap:wrap;">
+              <a
+                data-download-exe
+                href="https://github.com/theshubzworld/OwliO/releases/download/v1.0.32/Owlio-Setup-1.0.32.exe"
+                class="btn btn-primary btn-lg"
+              >
+                Get Owlio <span data-latest-version>v1.0.32</span>
+              </a>
+              <a
+                href="https://buymeacoffee.com/shubzworld"
+                target="_blank"
+                rel="noopener"
+                class="btn btn-lg"
+                style="background:#ffdd00; color:#181920; border-color:#181920; box-shadow:3px 3px 0 #181920;"
+              >
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M17 8h1a4 4 0 1 1 0 8h-1" />
+                  <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z" />
+                  <line x1="6" y1="2" x2="6" y2="4" />
+                  <line x1="10" y1="2" x2="10" y2="4" />
+                  <line x1="14" y1="2" x2="14" y2="4" />
+                </svg>
+                Buy Me a Coffee
+              </a>
+              <a
+                href="https://github.com/theshubzworld/OwliO"
+                target="_blank"
+                rel="noopener"
+                class="btn btn-secondary btn-lg"
+                style="background:#1d1f29; color:#fffdf9; border-color:rgba(255,255,255,0.22);"
+              >
+                Star on GitHub
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-inner">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <img src="./assets/owlio-icon-128.png" alt="" width="24" height="24" />
+            <span><strong>Owlio</strong> · Offline Voice Typing · Windows 10 / 11</span>
+          </div>
+          <div class="footer-links">
+            <a href="https://github.com/theshubzworld/OwliO" target="_blank" rel="noopener">Repository</a>
+            <a href="https://github.com/theshubzworld/OwliO/releases" target="_blank" rel="noopener">Releases</a>
+            <a href="legal/terms-of-use.html">Terms of Use</a>
+            <a href="legal/privacy-notice.html">Privacy Notice</a>
+            <a href="mailto:shubzveo@gmail.com">Contact</a>
+          </div>
+        </div>
+
+        <div class="footer-maker">
+          <div class="maker-id">
+            <img
+              src="https://avatars.githubusercontent.com/u/176368083?v=4&s=64"
+              alt="Shubz World"
+              class="maker-avatar"
+              width="28"
+              height="28"
+              loading="lazy"
+            />
+            <span>Built by <strong>Shubz World</strong></span>
+          </div>
+          <div class="maker-socials">
+            <a href="https://buymeacoffee.com/shubzworld" target="_blank" rel="noopener" class="social-pill social-pill-coffee" aria-label="Buy Me a Coffee shubzworld">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M17 8h1a4 4 0 1 1 0 8h-1" />
+                <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z" />
+                <line x1="6" y1="2" x2="6" y2="4" />
+                <line x1="10" y1="2" x2="10" y2="4" />
+                <line x1="14" y1="2" x2="14" y2="4" />
+              </svg>
+              Buy Me a Coffee
+            </a>
+            <a href="https://theinstadna.com" target="_blank" rel="noopener" class="social-pill" aria-label="Website theinstadna.com">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="2" y1="12" x2="22" y2="12" />
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+              </svg>
+              theinstadna.com
+            </a>
+            <a href="https://github.com/theshubzworld" target="_blank" rel="noopener" class="social-pill" aria-label="GitHub @theshubzworld">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55v-1.94c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.11 3.04.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.07.78 2.15v3.19c0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
+              </svg>
+              @theshubzworld
+            </a>
+            <a href="https://instagram.com/theinstadna" target="_blank" rel="noopener" class="social-pill" aria-label="Instagram @theinstadna">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+              </svg>
+              @theinstadna
+            </a>
+            <a href="https://instagram.com/shubz.ai.labs" target="_blank" rel="noopener" class="social-pill" aria-label="Instagram @shubz.ai.labs">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+              </svg>
+              @shubz.ai.labs
+            </a>
+          </div>
+        </div>
+        <p class="footer-copy">© 2026 Owlio contributors. Desktop source is MIT-licensed. Third-party speech models retain their respective open-weights licenses.</p>
       </div>
-      <p class="copyright">© 2026 Owlio contributors. Owlio desktop source is licensed under the MIT License. Third-party speech models retain their respective open-weights licenses.</p>
-    </div>
-  </footer>
+    </footer>
 
-  <script>
-    (function () {
-      /* ---------- Animated demo: English -> Hindi -> Hinglish ---------- */
-      var phrases = [
-        { lang: 'English', text: 'Hey team, the new release notes are ready. Transcription is fast, even fully offline.' },
-        { lang: 'हिन्दी', text: 'कल शाम की मीटिंग का सारांश भेज दिया है।' },
-        { lang: 'Hinglish', text: 'Please share the deck, mujhe kal subah tak review karna hai.' }
-      ];
-      var textEl = document.getElementById('demo-text');
-      var langEl = document.getElementById('demo-lang');
-      if (!textEl || !langEl) return;
-
-      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (reduce) return; // keep the static English sample
-
-      // Split into grapheme clusters so Devanagari conjuncts don't break mid-character
-      function split(str) {
-        if (window.Intl && Intl.Segmenter) {
-          return Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(str), function (s) { return s.segment; });
-        }
-        return Array.from(str);
-      }
-
-      var i = 0, timer;
-      function sleep(ms) { return new Promise(function (r) { timer = setTimeout(r, ms); }); }
-
-      async function run() {
-        while (true) {
-          var p = phrases[i % phrases.length];
-          var chars = split(p.text);
-          langEl.textContent = p.lang;
-          textEl.textContent = '';
-          for (var c = 0; c < chars.length; c++) {
-            textEl.textContent += chars[c];
-            await sleep(32 + Math.random() * 28);
-          }
-          await sleep(2600);
-          // quick erase
-          for (var e = chars.length; e > 0; e -= 3) {
-            textEl.textContent = chars.slice(0, Math.max(0, e - 3)).join('');
-            await sleep(14);
-          }
-          await sleep(350);
-          i++;
-        }
-      }
-
-      // Pause when the tab is hidden to save battery
-      var running = false;
-      function start() { if (!running) { running = true; run(); } }
-      if ('IntersectionObserver' in window) {
-        new IntersectionObserver(function (entries) {
-          if (entries[0].isIntersecting) start();
-        }, { threshold: 0.2 }).observe(document.querySelector('.mockup-card'));
-      } else { start(); }
-    })();
-
-    /* ---------- Theme toggle (Alabaster Light <-> Obsidian Dark) ---------- */
-    (function () {
-      var root = document.documentElement;
-      var saved = null;
-      try { saved = localStorage.getItem('owlio-site-theme'); } catch (e) {}
-      if (saved === 'dark' || saved === 'light') root.dataset.theme = saved;
-      var btn = document.getElementById('theme-toggle');
-      function sync() {
-        if (!btn) return;
-        var dark = root.dataset.theme === 'dark';
-        btn.setAttribute('aria-label', dark ? 'Switch to Alabaster Light theme' : 'Switch to Obsidian Dark theme');
-        btn.innerHTML = dark
-          ? '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>'
-          : '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
-      }
-      sync();
-      if (btn) {
-        btn.addEventListener('click', function () {
-          var next = root.dataset.theme === 'dark' ? 'light' : 'dark';
-          root.dataset.theme = next;
-          try { localStorage.setItem('owlio-site-theme', next); } catch (e) {}
-          sync();
-        });
-      }
-    })();
-
-    /* ---------- Live version, direct .exe link & GitHub stars (fail silently) ---------- */
-    (function () {
-      var repo = 'theshubzworld/OwliO';
-      fetch('https://api.github.com/repos/' + repo + '/releases/latest')
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (d) {
-          if (!d || !d.tag_name) return;
-          var v = d.tag_name.charAt(0).toLowerCase() === 'v' ? d.tag_name : 'v' + d.tag_name;
-          var tag = document.getElementById('version-tag');
-          var meta = document.getElementById('version-meta');
-          // An older published release must not replace this page's newer version.
-          var current = tag ? tag.textContent.replace(/^v/i, '') : '';
-          if (!/^v\d+\.\d+\.\d+$/i.test(v) || v.replace(/^v/i, '').localeCompare(current, undefined, { numeric: true }) < 0) return;
-          if (tag) tag.textContent = v;
-          if (meta) meta.textContent = 'Version ' + v.replace(/^v/i, '');
-          var assets = Array.isArray(d.assets) ? d.assets : [];
-          var exe = assets.find(function (a) { return a && /\.exe$/i.test(a.name || '') && a.browser_download_url; });
-          if (exe) {
-            document.querySelectorAll('[data-download-exe]').forEach(function (a) {
-              a.setAttribute('href', exe.browser_download_url);
-            });
-          }
-        }).catch(function () {});
-
-      fetch('https://api.github.com/repos/' + repo)
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (d) {
-          if (!d || typeof d.stargazers_count !== 'number' || d.stargazers_count < 1) return;
-          var el = document.getElementById('stars');
-          if (!el) return;
-          el.textContent = '★ ' + d.stargazers_count.toLocaleString();
-          el.classList.add('on');
-        }).catch(function () {});
-    })();
-  </script>
-</body>
+    <script src="./app.js?v=2"></script>
+  </body>
 </html>
