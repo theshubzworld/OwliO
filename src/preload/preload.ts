@@ -52,7 +52,7 @@ contextBridge.exposeInMainWorld('api', {
   showFloatingBar: () => ipcRenderer.invoke('show-floating-bar'),
   setPillLayout: (expanded: boolean, active: boolean) => ipcRenderer.send('pill-layout', { expanded, active }),
   setPillHitArea: (rectangle: { x: number; y: number; width: number; height: number }) => ipcRenderer.send('pill-hit-area', rectangle),
-  showPillContextMenu: () => ipcRenderer.send('pill-context-menu'),
+  showPillContextMenu: (microphones?: Array<{ deviceId: string; label: string }>) => ipcRenderer.send('pill-context-menu', { microphones }),
   onSettingsUpdated: (callback: () => void) => {
     const handler = () => callback();
     ipcRenderer.on('settings-updated', handler);

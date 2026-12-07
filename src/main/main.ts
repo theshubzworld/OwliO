@@ -758,13 +758,78 @@ app.whenReady().then(() => {
     }
     syncPillVisibility(false, active);
   });
-  ipcMain.on('pill-context-menu', (event) => {
+  ipcMain.on('pill-context-menu', (event, payload) => {
     if (!pillWindow || pillWindow.isDestroyed() || event.sender !== pillWindow.webContents) return;
     const s = store.getSettings();
     const currentPos = normalizeFloatingBarPosition(s.floatingBarPosition);
+    const currentMicId = s.microphoneDeviceId || '';
+    const rawMics = Array.isArray(payload?.microphones) ? payload.microphones : [];
+    const seenMics = new Set<string>();
+    const microphones: Array<{ deviceId: string; label: string }> = [];
+    for (const item of rawMics) {
+      if (microphones.length >= 24) break;
+      const deviceId = typeof item?.deviceId === 'string' ? item.deviceId.trim() : '';
+      const label = typeof item?.label === 'string' ? item.label.trim() : '';
+      if (!deviceId || deviceId.length > 1024 || !label || seenMics.has(deviceId)) continue;
+      seenMics.add(deviceId);
+      microphones.push({ deviceId, label: label.slice(0, 100) });
+    }
+    const escapeMenuLabel = (value: string) => value.replace(/&/g, '&&');
+    const selectMicrophone = (microphoneDeviceId: string) => {
+      try {
+        const updated = store.updateSettings({ microphoneDeviceId });
+        notifyPill({ microphoneDeviceId: updated.microphoneDeviceId });
+        dashboardWindow?.webContents.send('settings-updated');
+      } catch {}
+    };
+    const micMenuItems: Electron.MenuItemConstructorOptions[] = [
+      {
+        label: 'Windows default',
+        type: 'radio',
+        checked: !currentMicId,
+        click: () => selectMicrophone(''),
+      },
+      ...(microphones.length > 0 ? [{ type: 'separator' as const }] : []),
+      ...microphones.map((mic) => ({
+        label: escapeMenuLabel(mic.label),
+        type: 'radio' as const,
+        checked: currentMicId === mic.deviceId,
+        click: () => selectMicrophone(mic.deviceId),
+      })),
+      ...(currentMicId && !seenMics.has(currentMicId)
+        ? [
+            { type: 'separator' as const },
+            {
+              label: 'Saved microphone (disconnected)',
+              type: 'radio' as const,
+              checked: true,
+              enabled: false,
+            },
+          ]
+        : []),
+      { type: 'separator' },
+      {
+        label: 'Audio & mic settings…',
+        click: () => createDashboardWindow('settings'),
+      },
+    ];
     pillContextMenuOpen = true;
     clearPillHover();
     const menu = Menu.buildFromTemplate([
+      {
+        label: 'Microphone',
+        submenu: micMenuItems,
+      },
+      {
+        label: 'Position',
+        submenu: FLOATING_BAR_POSITIONS.map((slot) => ({
+          label: slot.label,
+          type: 'radio' as const,
+          checked: currentPos === slot.id,
+          click: () => applyFloatingBarSettings({ floatingBarPosition: slot.id }),
+        })),
+      },
+      { type: 'separator' },
       {
         label: 'Always visible',
         type: 'radio',
@@ -782,16 +847,6 @@ app.whenReady().then(() => {
         type: 'radio',
         checked: s.floatingBarVisibility === 'hidden',
         click: () => applyFloatingBarSettings({ floatingBarVisibility: 'hidden' }),
-      },
-      { type: 'separator' },
-      {
-        label: 'Position',
-        submenu: FLOATING_BAR_POSITIONS.map((slot) => ({
-          label: slot.label,
-          type: 'radio' as const,
-          checked: currentPos === slot.id,
-          click: () => applyFloatingBarSettings({ floatingBarPosition: slot.id }),
-        })),
       },
       { type: 'separator' },
       {

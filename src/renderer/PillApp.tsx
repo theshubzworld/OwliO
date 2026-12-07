@@ -194,7 +194,23 @@ export const PillApp: React.FC = () => {
 
   const handleContextMenu = (event: React.MouseEvent) => {
     event.preventDefault();
-    (window as any).api.showPillContextMenu?.();
+    void (async () => {
+      let microphones: Array<{ deviceId: string; label: string }> = [];
+      try {
+        const devices = await navigator.mediaDevices?.enumerateDevices?.();
+        if (Array.isArray(devices)) {
+          const seen = new Set<string>();
+          microphones = devices
+            .filter((d) => d.kind === 'audioinput' && d.deviceId && d.deviceId !== 'default' && !seen.has(d.deviceId) && Boolean(seen.add(d.deviceId)))
+            .slice(0, 24)
+            .map((d, index) => ({
+              deviceId: d.deviceId,
+              label: (d.label || `Microphone ${index + 1}`).trim().slice(0, 100),
+            }));
+        }
+      } catch {}
+      (window as any).api.showPillContextMenu?.(microphones);
+    })();
   };
 
   const getBarHeight = (multiplier: number) => {
