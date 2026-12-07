@@ -4,38 +4,32 @@ import { formatShortcut } from '../shared/shortcuts';
 import { AudioRecorder } from './audioRecorder';
 import { BarAvatar } from './BarAvatar';
 import { normalizeBarDesign, type BarDesign } from '../shared/barDesigns';
+import {
+  DEFAULT_FLOATING_BAR_POSITION,
+  getFloatingBarPositionMeta,
+  normalizeFloatingBarPosition,
+  type FloatingBarPosition,
+} from '../shared/floatingBar';
 
 export const PillApp: React.FC = () => {
   const [state, setState] = useState<'idle' | 'starting' | 'listening' | 'processing' | 'pasted' | 'error'>('idle');
   const [targetApp, setTargetApp] = useState<string>('');
-  const [transcription, setTranscription] = useState<string>('');
   const [volume, setVolume] = useState<number>(0);
   const [duration, setDuration] = useState<number>(0);
   const [errorMessage, setErrorMessage] = useState<string>('');
   const [isInstruct, setIsInstruct] = useState<boolean>(false);
   const [hotkey, setHotkey] = useState('F8');
-  const [microphoneLabel, setMicrophoneLabel] = useState('');
   const [barDesign, setBarDesign] = useState<BarDesign>('owl');
+  const [position, setPosition] = useState<FloatingBarPosition>(DEFAULT_FLOATING_BAR_POSITION);
 
   const [hovered, setHovered] = useState(false);
   const [expanded, setExpanded] = useState(false);
-  const [dragging, setDragging] = useState(false);
-  const [tooltip, setTooltip] = useState('');
   const collapseRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const dragStateRef = useRef<{ active: boolean; moved: boolean; startX: number; startY: number }>({
-    active: false,
-    moved: false,
-    startX: 0,
-    startY: 0,
-  });
-  const suppressClickRef = useRef(false);
 
   const recorderRef = useRef<AudioRecorder | null>(null);
   const timerRef = useRef<any>(null);
   const timeoutRef = useRef<any>(null);
   const sessionRef = useRef<number | null>(null);
-  const [mode, setMode] = useState('push_to_talk');
   const [meetingNotesEnabled, setMeetingNotesEnabled] = useState(false);
 
   useEffect(() => {
@@ -45,7 +39,6 @@ export const PillApp: React.FC = () => {
       setHovered(hit);
       if (hit) setExpanded(true);
       else {
-        setTooltip('');
         // Keep the native window large enough for the closing animation to finish.
         const delay = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 220;
         collapseRef.current = setTimeout(() => { setExpanded(false); collapseRef.current = null; }, delay);
@@ -66,7 +59,7 @@ export const PillApp: React.FC = () => {
     const frame = requestAnimationFrame(update);
     window.addEventListener('resize', update);
     return () => { cancelAnimationFrame(frame); window.removeEventListener('resize', update); };
-  }, [expanded, state, meetingNotesEnabled]);
+  }, [expanded, state, meetingNotesEnabled, position]);
 
   useEffect(() => {
     const api = (window as any).api;
@@ -80,14 +73,16 @@ export const PillApp: React.FC = () => {
     let microphoneRevision = 0;
     let appearanceRevision = 0;
     let meetingNotesRevision = 0;
+    let positionRevision = 0;
     const recorder = new AudioRecorder();
     recorderRef.current = recorder;
     void recorder.prepare().catch(() => {}); // Start retries if background preparation fails.
     const settingsReady = api.getSettings().then((settings: any) => {
       if (!disposed) {
-        setHotkey(settings.hotkey); setMode(settings.mode);
+        setHotkey(settings.hotkey);
         if (!appearanceRevision) setBarDesign(normalizeBarDesign(settings.barDesign));
         if (!meetingNotesRevision) setMeetingNotesEnabled(Boolean(settings.meetingNotesEnabled));
+        if (!positionRevision) setPosition(normalizeFloatingBarPosition(settings.floatingBarPosition));
         if (!microphoneRevision) {
           microphoneDeviceId = settings.microphoneDeviceId || '';
           micNoiseSuppression = settings.micNoiseSuppression !== false;
@@ -102,9 +97,9 @@ export const PillApp: React.FC = () => {
       if (disposed || (typeof msg.revision === 'number' && msg.revision <= revision)) return;
       if (typeof msg.revision === 'number') revision = msg.revision;
       if (msg.hotkey) setHotkey(msg.hotkey);
-      if (msg.mode) setMode(msg.mode);
       if (typeof msg.barDesign === 'string') { setBarDesign(normalizeBarDesign(msg.barDesign)); appearanceRevision++; }
       if (typeof msg.meetingNotesEnabled === 'boolean') { setMeetingNotesEnabled(msg.meetingNotesEnabled); meetingNotesRevision++; }
+      if (typeof msg.floatingBarPosition === 'string') { setPosition(normalizeFloatingBarPosition(msg.floatingBarPosition)); positionRevision++; }
       if (typeof msg.microphoneDeviceId === 'string') { microphoneDeviceId = msg.microphoneDeviceId; microphoneRevision++; }
       if (typeof msg.micNoiseSuppression === 'boolean') { micNoiseSuppression = msg.micNoiseSuppression; microphoneRevision++; }
       if (typeof msg.micAutoGainControl === 'boolean') { micAutoGainControl = msg.micAutoGainControl; microphoneRevision++; }
@@ -117,7 +112,6 @@ export const PillApp: React.FC = () => {
       requestedState = msg.state;
       setState(msg.state === 'listening' ? 'starting' : msg.state);
       setTargetApp(msg.targetApp || '');
-      setTranscription(msg.transcription || '');
       setErrorMessage(msg.errorMessage || '');
       setIsInstruct(Boolean(msg.isInstruct));
 
@@ -125,11 +119,9 @@ export const PillApp: React.FC = () => {
         sessionRef.current = msg.sessionId;
         const sessionId = msg.sessionId;
         recordingSessionId = sessionId;
-        setMicrophoneLabel('');
         recorder.onVolumeChange = (vol) => {
           if (!disposed && sessionRef.current === sessionId) setVolume(vol);
         };
-        recorder.onMicrophoneChange = label => { if (!disposed && sessionRef.current === sessionId) setMicrophoneLabel(label); };
         recorder.onInputEnded = () => {
           if (!disposed && sessionRef.current === sessionId) api.recordingFailed({ sessionId, errorMessage: 'Microphone disconnected during recording. Retry dictation to use the current microphone.' });
         };
@@ -178,7 +170,9 @@ export const PillApp: React.FC = () => {
         sessionRef.current = null;
         void recorderRef.current?.stop().catch(() => {});
         setVolume(0);
-        if (msg.state === 'pasted' || msg.state === 'error') timeoutRef.current = setTimeout(() => setState('idle'), msg.state === 'error' ? 6000 : 2500);
+        if (msg.state === 'pasted' || msg.state === 'error') {
+          timeoutRef.current = setTimeout(() => setState('idle'), msg.state === 'error' ? 5000 : 2500);
+        }
       }
     };
     const cleanup = api.onPillStateChange((message: any) => { void applyState(message); });
@@ -194,53 +188,8 @@ export const PillApp: React.FC = () => {
   }, []);
 
   const handleClick = () => {
-    if (suppressClickRef.current) {
-      suppressClickRef.current = false;
-      return;
-    }
     if (state === 'error') { (window as any).api.openDashboard('dictation'); return; }
     if (state !== 'processing') (window as any).api.toggleDictation();
-  };
-
-  const handleDragPointerDown = (event: React.PointerEvent<HTMLElement>) => {
-    if (event.button !== 0) return;
-    const target = event.target as HTMLElement | null;
-    if (target?.closest('.pill-meeting, .pill-settings, .pill-cancel')) return;
-    const captureEl = containerRef.current || event.currentTarget;
-    const pointerId = event.pointerId;
-    try { captureEl.setPointerCapture?.(pointerId); } catch {}
-    dragStateRef.current = { active: true, moved: false, startX: event.screenX, startY: event.screenY };
-    const onMove = (moveEvent: PointerEvent) => {
-      const ds = dragStateRef.current;
-      if (!ds.active || ds.moved) return;
-      if (Math.hypot(moveEvent.screenX - ds.startX, moveEvent.screenY - ds.startY) < 4) return;
-      ds.moved = true;
-      suppressClickRef.current = true;
-      setDragging(true);
-      setTooltip('');
-      (window as any).api.startPillDrag?.();
-    };
-    const onUp = () => {
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', onUp);
-      window.removeEventListener('blur', onUp);
-      captureEl.removeEventListener('lostpointercapture', onUp);
-      try { if (captureEl.hasPointerCapture?.(pointerId)) captureEl.releasePointerCapture(pointerId); } catch {}
-      const ds = dragStateRef.current;
-      if (!ds.active) return;
-      ds.active = false;
-      if (ds.moved) {
-        setDragging(false);
-        (window as any).api.endPillDrag?.();
-        setTimeout(() => { suppressClickRef.current = false; }, 120);
-      }
-    };
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-    window.addEventListener('pointercancel', onUp);
-    window.addEventListener('blur', onUp);
-    captureEl.addEventListener('lostpointercapture', onUp);
   };
 
   const handleContextMenu = (event: React.MouseEvent) => {
@@ -257,47 +206,98 @@ export const PillApp: React.FC = () => {
 
   const shortcutLabel = formatShortcut(hotkey);
   const busy = state === 'starting' || state === 'listening' || state === 'processing';
-  const dictateTip = state === 'starting' ? 'Starting microphone…' : state === 'listening' ? `Stop dictation${microphoneLabel ? ' · ' + microphoneLabel : ''}` : `Dictate · ${shortcutLabel}`;
-  const statusTip = state === 'error' ? errorMessage : state === 'pasted' ? transcription : state === 'processing' ? 'Transcribing and formatting…' : dictateTip;
+  const { align, edge } = getFloatingBarPositionMeta(position);
+  const micAriaLabel =
+    state === 'error'
+      ? `View dictation failure${errorMessage ? ': ' + errorMessage : ''}`
+      : state === 'listening' || state === 'starting'
+        ? 'Stop dictation'
+        : `Start dictation (${shortcutLabel})`;
 
   return (
-    <div ref={containerRef} className={`pill-container${dragging ? ' dragging' : ''}`} data-bar-design={barDesign} onContextMenu={handleContextMenu}>
-      {hovered && !dragging && (tooltip || statusTip) && <div className="pill-tooltip" role="tooltip">{tooltip || statusTip}</div>}
+    <div
+      className="pill-container"
+      data-bar-design={barDesign}
+      data-align={align}
+      data-edge={edge}
+      onContextMenu={handleContextMenu}
+    >
       {state === 'idle' && !expanded ? (
-        <button className="pill-rest" data-pill-hit aria-label={`Dictate ${shortcutLabel}`}
-          title={`${mode === 'toggle' ? 'Press' : 'Hold'} ${shortcutLabel} · Click to dictate · Drag to move · Right-click for options`}
-          onPointerDown={handleDragPointerDown}
-          onClick={handleClick}><BarAvatar design={barDesign} /></button>
+        <button
+          className="pill-rest"
+          data-pill-hit
+          aria-label={`Dictate ${shortcutLabel}`}
+          onClick={handleClick}
+        >
+          <BarAvatar design={barDesign} />
+        </button>
       ) : (
-        <div className={`pill-controls ${state}${state === 'idle' && !hovered ? ' closing' : ''}`} data-pill-hit onPointerDown={handleDragPointerDown} onClick={state === 'listening' || state === 'starting' ? handleClick : undefined}>
-          <button className={`pill-mic ${state}`} data-pill-hit onClick={(event) => { event.stopPropagation(); handleClick(); }}
-            disabled={state === 'processing'} aria-label={state === 'error' ? 'View dictation failure' : state === 'listening' || state === 'starting' ? 'Stop dictation' : 'Start dictation'}
-            onMouseEnter={() => setTooltip(statusTip)} title={statusTip}>
+        <div
+          className={`pill-controls ${state}${state === 'idle' && !hovered ? ' closing' : ''}`}
+          data-pill-hit
+          onClick={state === 'listening' || state === 'starting' ? handleClick : undefined}
+        >
+          <button
+            className={`pill-mic ${state}`}
+            data-pill-hit
+            onClick={(event) => { event.stopPropagation(); handleClick(); }}
+            disabled={state === 'processing'}
+            aria-label={micAriaLabel}
+          >
             <BarAvatar design={barDesign} state={state} awake={hovered} volume={volume} />
           </button>
           {state === 'listening' ? (
             <div className="pill-live" aria-live="polite">
-              <div className="waveform-bars">{[0.6, 1.1, 1.4, 0.9, 0.5].map((scale, index) => <span key={index} className="wave-bar" style={{ height: getBarHeight(scale) }} />)}</div>
+              <div className="waveform-bars">
+                {[0.6, 1.1, 1.4, 0.9, 0.5].map((scale, index) => (
+                  <span key={index} className="wave-bar" style={{ height: getBarHeight(scale) }} />
+                ))}
+              </div>
               <span aria-label={`Listening, ${duration} seconds`}>{duration}s</span>
             </div>
           ) : state !== 'idle' ? (
-            <span className="pill-status" aria-live="polite">{state === 'starting' ? 'Starting…' : state === 'processing' ? 'Working…' : state === 'pasted' ? isInstruct ? 'Rewritten' : 'Inserted' : /microphone|audio|speech/i.test(errorMessage) ? 'Check mic' : 'Not inserted'}</span>
+            <span className="pill-status" aria-live="polite">
+              {state === 'starting'
+                ? 'Starting…'
+                : state === 'processing'
+                  ? 'Working…'
+                  : state === 'pasted'
+                    ? isInstruct ? 'Rewritten' : 'Inserted'
+                    : /microphone|audio|speech/i.test(errorMessage) ? 'Check mic' : 'Not inserted'}
+            </span>
           ) : (
             <>
               {meetingNotesEnabled && (
-                <button className="pill-meeting" data-pill-hit aria-label="Meeting notes" title="Meeting notes"
-                  onMouseEnter={() => setTooltip('Meeting notes')} onClick={() => (window as any).api.openDashboard('notetaker')}>
+                <button
+                  className="pill-meeting"
+                  data-pill-hit
+                  aria-label="Meeting notes"
+                  onClick={() => (window as any).api.openDashboard('notetaker')}
+                >
                   <CircleDot size={18} />
                 </button>
               )}
-              <button className="pill-settings" data-pill-hit aria-label="Open shortcut settings" title="Shortcut settings"
-                onMouseEnter={() => setTooltip('Shortcuts & settings')} onClick={() => (window as any).api.openDashboard('settings')}>
+              <button
+                className="pill-settings"
+                data-pill-hit
+                aria-label="Open shortcut settings"
+                onClick={() => (window as any).api.openDashboard('settings')}
+              >
                 <ChevronUp size={14} />
               </button>
             </>
           )}
           {busy && <span className="sr-only">Dictating into {targetApp || 'selected window'}</span>}
-          {state === 'processing' && <button className="pill-cancel" data-pill-hit aria-label="Cancel dictation processing" title="Cancel processing" onMouseEnter={() => setTooltip('Cancel processing')} onMouseLeave={() => setTooltip('')} onClick={() => (window as any).api.cancelDictation()}><X size={15}/></button>}
+          {state === 'processing' && (
+            <button
+              className="pill-cancel"
+              data-pill-hit
+              aria-label="Cancel dictation processing"
+              onClick={() => (window as any).api.cancelDictation()}
+            >
+              <X size={15} />
+            </button>
+          )}
         </div>
       )}
     </div>

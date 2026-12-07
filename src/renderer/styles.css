@@ -156,18 +156,25 @@ body {
    ========================================================================== */
 
 .pill-container { width: 100vw; height: 100vh; position: relative; background: transparent; }
-.pill-container.dragging, .pill-container.dragging * { cursor: grabbing !important; }
 .pill-rest {
   -webkit-app-region: no-drag;
-  position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+  position: absolute; top: 4px; left: 50%; transform: translateX(-50%);
   width: 48px; height: 32px; padding: 0; border: 0; border-radius: 14px;
-  background: transparent; cursor: grab; display: flex; align-items: center; justify-content: center;
+  background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center;
   animation: pill-rest-in 180ms ease-out both;
 }
 .pill-controls {
   -webkit-app-region: no-drag;
-  position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+  position: absolute; top: 4px; left: 50%; transform: translateX(-50%);
   height: 32px; display: flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.pill-container[data-align="left"] .pill-rest,
+.pill-container[data-align="left"] .pill-controls {
+  left: 8px; right: auto; transform: none;
+}
+.pill-container[data-align="right"] .pill-rest,
+.pill-container[data-align="right"] .pill-controls {
+  right: 8px; left: auto; transform: none;
 }
 .pill-controls button {
   -webkit-app-region: no-drag; border: 1px solid rgba(255, 255, 255, .13);
@@ -177,11 +184,12 @@ body {
   transition: background 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
 }
 .pill-controls.idle {
-  transform: translateX(-50%);
   clip-path: inset(0 0 0 0 round 20px);
   transition: clip-path 220ms cubic-bezier(.22, 1, .36, 1);
 }
 .pill-controls.idle.closing { clip-path: inset(0 calc((100% - 48px) / 2) 0 calc((100% - 48px) / 2) round 14px); }
+.pill-container[data-align="left"] .pill-controls.idle.closing { clip-path: inset(0 calc(100% - 48px) 0 0 round 14px); }
+.pill-container[data-align="right"] .pill-controls.idle.closing { clip-path: inset(0 0 0 calc(100% - 48px) round 14px); }
 .pill-controls.idle button { opacity: 1; transition: opacity 140ms ease, background 160ms ease, border-color 160ms ease, box-shadow 160ms ease; }
 .pill-controls.idle.closing button { opacity: 0; }
 .pill-controls.idle button svg { transition: transform 220ms cubic-bezier(.22, 1, .36, 1), opacity 160ms ease; }
@@ -192,6 +200,8 @@ body {
 .pill-controls.idle.closing .pill-mic svg { transform: none; }
 @starting-style {
   .pill-controls.idle { clip-path: inset(0 calc((100% - 48px) / 2) 0 calc((100% - 48px) / 2) round 14px); }
+  .pill-container[data-align="left"] .pill-controls.idle { clip-path: inset(0 calc(100% - 48px) 0 0 round 14px); }
+  .pill-container[data-align="right"] .pill-controls.idle { clip-path: inset(0 0 0 calc(100% - 48px) round 14px); }
   .pill-controls.idle button { opacity: 0; }
   .pill-controls.idle button svg { transform: translateY(5px) scale(.8); opacity: 0; }
   .pill-controls.idle .pill-mic, .pill-controls.idle .pill-mic svg { opacity: 1; }
@@ -208,11 +218,19 @@ body {
 .pill-controls.idle .pill-meeting { order: 0; }
 .pill-controls.idle .pill-mic { order: 1; }
 .pill-controls.idle .pill-settings { order: 2; }
+.pill-container[data-align="left"] .pill-controls.idle .pill-mic { order: 0; }
+.pill-container[data-align="left"] .pill-controls.idle .pill-settings { order: 1; }
+.pill-container[data-align="left"] .pill-controls.idle .pill-meeting { order: 2; }
+.pill-container[data-align="right"] .pill-controls.idle .pill-meeting { order: 0; }
+.pill-container[data-align="right"] .pill-controls.idle .pill-settings { order: 1; }
+.pill-container[data-align="right"] .pill-controls.idle .pill-mic { order: 2; }
 .pill-controls.idle .pill-mic, .pill-controls.idle .pill-mic:hover { background: transparent; border-color: transparent; box-shadow: none; }
 .pill-controls.idle .pill-meeting, .pill-controls.idle .pill-settings { background: rgba(24, 24, 34, .95); color: #fff0d8; }
 .pill-rest:focus-visible, .pill-controls button:focus-visible { outline: 2px solid #eaaf66; outline-offset: -2px; }
 .pill-controls:not(.idle) { border-radius: 22px; background: rgba(24, 24, 34, .96); padding-right: 12px; }
 .pill-controls.processing { padding-right: 4px; }
+.pill-container[data-align="right"] .pill-controls:not(.idle) { flex-direction: row-reverse; padding-right: 0; padding-left: 12px; }
+.pill-container[data-align="right"] .pill-controls.processing { padding-right: 0; padding-left: 4px; }
 .pill-controls:not(.idle) .pill-mic { width: 32px; border-color: transparent; background: transparent; }
 .pill-controls .pill-cancel { width: 28px; height: 28px; border-radius: 50%; border-color: transparent; background: transparent; color: #fff0d8; }
 .pill-controls .pill-cancel:hover { background: rgba(255, 255, 255, .14); border-color: rgba(255, 255, 255, .22); }
@@ -267,18 +285,6 @@ body {
 @keyframes owl-wave-left { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(22deg); } }
 @keyframes owl-wave-right { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-22deg); } }
 @keyframes owl-recording { 0%, 100% { opacity: 1; } 50% { opacity: .4; } }
-.pill-tooltip {
-  position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%);
-  width: max-content; max-width: min(248px, calc(100vw - 12px)); padding: 6px 12px; border-radius: 18px; background: #101010; color: #fafafa;
-  font-size: 12px; line-height: 16px; text-align: center; white-space: normal;
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-  overflow: hidden; text-overflow: ellipsis; pointer-events: none;
-  animation: pill-tooltip-in 180ms cubic-bezier(.22, 1, .36, 1) both;
-}
-@keyframes pill-tooltip-in {
-  from { opacity: 0; transform: translateX(-50%) translateY(4px) scale(.96); }
-  to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
-}
 
 /* ==========================================================================
    APP SHELL & SINGLE-LEVEL SIDEBAR
@@ -2514,6 +2520,88 @@ input[type="checkbox"][role="switch"]:disabled {
 
 input[type="checkbox"]:not([role="switch"]) { accent-color: var(--accent); }
 
+/* Floating bar 6-slot screen position picker */
+.bar-position-picker {
+  display: inline-flex;
+  align-items: center;
+}
+
+.bar-position-screen {
+  position: relative;
+  width: 176px;
+  height: 102px;
+  padding: 8px 8px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line-strong, var(--line));
+  background: var(--input-bg);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: 6px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.bar-position-taskbar {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 4px;
+  height: 3px;
+  border-radius: 99px;
+  background: var(--line);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.bar-position-slot {
+  appearance: none;
+  border: 1px dashed transparent;
+  border-radius: 8px;
+  background: transparent;
+  padding: 4px;
+  display: flex;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.bar-position-slot.slot-left { justify-content: flex-start; }
+.bar-position-slot.slot-center { justify-content: center; }
+.bar-position-slot.slot-right { justify-content: flex-end; }
+.bar-position-slot.slot-top { align-items: flex-start; }
+.bar-position-slot.slot-bottom { align-items: flex-end; }
+
+.bar-position-slot:hover {
+  background: var(--accent-soft);
+  border-color: var(--line);
+}
+
+.bar-position-pill {
+  width: 24px;
+  height: 10px;
+  border-radius: 99px;
+  background: var(--line);
+  opacity: 0.75;
+  transition: background-color 140ms ease, transform 140ms ease, opacity 140ms ease, box-shadow 140ms ease;
+}
+
+.bar-position-slot:hover .bar-position-pill {
+  background: var(--accent);
+  opacity: 0.65;
+}
+
+.bar-position-slot.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  border-style: solid;
+}
+
+.bar-position-slot.active .bar-position-pill {
+  background: var(--accent);
+  opacity: 1;
+  transform: scale(1.06);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+
 /* ==========================================================================
    RESPONSIVE BREAKPOINTS
    ========================================================================== */
@@ -2539,7 +2627,7 @@ input[type="checkbox"]:not([role="switch"]) { accent-color: var(--accent); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pill-rest, .pill-tooltip, .v2-toast, .v2-dot.pulse,
+  .pill-rest, .v2-toast, .v2-dot.pulse,
   .stage-star, .stage-sparkle, .stage-planet, .stage-shooting-star, .stage-actor, .stage-roof-peeker, .stage-walker-body, .stage-zzz span, .stage-boop-ring, .stage-bubble { animation: none; }
   .stage-roof-peeker { transform: translateY(0); }
   .stage-actor-side-peeker { transform: translate(4px, -50%) rotate(22deg); }

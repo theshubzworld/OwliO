@@ -13,6 +13,7 @@ import {
 } from '../shared/speechModels';
 import { SPEECH_LANGUAGE_CODES } from '../shared/speechLanguages';
 import { BAR_DESIGNS } from '../shared/barDesigns';
+import { DEFAULT_FLOATING_BAR_POSITION, FLOATING_BAR_POSITION_IDS } from '../shared/floatingBar';
 
 export function record(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Expected an object');
@@ -46,16 +47,6 @@ function localUrl(value: unknown): string {
     throw new Error('Local provider URLs must use HTTP(S) on localhost, 127.0.0.1 or [::1], without credentials or queries');
   }
   return result.replace(/\/+$/, '');
-}
-
-function floatingBarPosition(value: unknown): { x: number; y: number } | null {
-  if (value === undefined || value === null) return null;
-  const pos = record(value);
-  const x = pos.x;
-  const y = pos.y;
-  if (typeof x !== 'number' || !Number.isFinite(x) || x < -32768 || x > 32768) throw new Error('Invalid floating bar position');
-  if (typeof y !== 'number' || !Number.isFinite(y) || y < -32768 || y > 32768) throw new Error('Invalid floating bar position');
-  return { x: Math.round(x), y: Math.round(y) };
 }
 
 export function validateSettings(value: unknown): AppSettings {
@@ -96,7 +87,7 @@ export function validateSettings(value: unknown): AppSettings {
     theme: choice(s.theme ?? 'system', ['system', 'light', 'dark']),
     meetingNotesEnabled: boolean(s.meetingNotesEnabled ?? false),
     floatingBarVisibility: choice(s.floatingBarVisibility ?? 'always', ['always', 'while_dictating', 'hidden']),
-    floatingBarPosition: floatingBarPosition(s.floatingBarPosition),
+    floatingBarPosition: choice(s.floatingBarPosition ?? DEFAULT_FLOATING_BAR_POSITION, FLOATING_BAR_POSITION_IDS),
   };
 }
 

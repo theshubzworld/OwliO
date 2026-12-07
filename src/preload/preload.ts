@@ -11,6 +11,7 @@ export interface PillStateMessage {
   micAutoGainControl?: boolean;
   micEchoCancellation?: boolean;
   meetingNotesEnabled?: boolean;
+  floatingBarPosition?: string;
   targetApp?: string;
   transcription?: string;
   errorMessage?: string;
@@ -51,9 +52,6 @@ contextBridge.exposeInMainWorld('api', {
   showFloatingBar: () => ipcRenderer.invoke('show-floating-bar'),
   setPillLayout: (expanded: boolean, active: boolean) => ipcRenderer.send('pill-layout', { expanded, active }),
   setPillHitArea: (rectangle: { x: number; y: number; width: number; height: number }) => ipcRenderer.send('pill-hit-area', rectangle),
-  startPillDrag: () => ipcRenderer.send('pill-drag-start'),
-  movePillDrag: () => ipcRenderer.send('pill-drag-move'),
-  endPillDrag: () => ipcRenderer.send('pill-drag-end'),
   showPillContextMenu: () => ipcRenderer.send('pill-context-menu'),
   onSettingsUpdated: (callback: () => void) => {
     const handler = () => callback();

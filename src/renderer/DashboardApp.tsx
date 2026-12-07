@@ -154,7 +154,7 @@ export const DashboardApp: React.FC = () => {
     theme: 'system',
     meetingNotesEnabled: false,
     floatingBarVisibility: 'always',
-    floatingBarPosition: null,
+    floatingBarPosition: 'bottom-center',
     setupCompleted: true,
     localSttUrl: 'http://localhost:8000/v1',
     localSttModel: 'base',
@@ -2074,10 +2074,10 @@ export const DashboardApp: React.FC = () => {
                     setSettings((previous: any) => ({ ...previous, floatingBarVisibility }));
                     void persistPatch({ floatingBarVisibility });
                   }}
-                  hasCustomPosition={Boolean(settings.floatingBarPosition)}
-                  onResetPosition={() => {
-                    setSettings((previous: any) => ({ ...previous, floatingBarPosition: null }));
-                    void persistPatch({ floatingBarPosition: null });
+                  floatingBarPosition={settings.floatingBarPosition || 'bottom-center'}
+                  onPositionChange={(floatingBarPosition) => {
+                    setSettings((previous: any) => ({ ...previous, floatingBarPosition }));
+                    void persistPatch({ floatingBarPosition });
                   }}
                   onShowBar={() => void (window as any).api.showFloatingBar().catch((error: Error) => setSaveError(error.message))}
                 />

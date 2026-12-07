@@ -7,6 +7,12 @@ import { supportsSpeechLanguage, languageName } from '../shared/speechLanguages'
 import type { WritingProvider } from '../shared/writingConfig';
 import type { BarDesign } from '../shared/barDesigns';
 import {
+  DEFAULT_FLOATING_BAR_POSITION,
+  FLOATING_BAR_POSITION_IDS,
+  type FloatingBarPosition,
+  type FloatingBarVisibility,
+} from '../shared/floatingBar';
+import {
   DEFAULT_GEMINI_WRITING_MODEL,
   DEFAULT_GROQ_SPEECH_MODEL,
   DEFAULT_OPENAI_SPEECH_MODEL,
@@ -61,8 +67,8 @@ export interface AppSettings {
   startWithWindows: boolean;
   theme: 'system' | 'light' | 'dark';
   meetingNotesEnabled: boolean;
-  floatingBarVisibility: 'always' | 'while_dictating' | 'hidden';
-  floatingBarPosition: { x: number; y: number } | null;
+  floatingBarVisibility: FloatingBarVisibility;
+  floatingBarPosition: FloatingBarPosition;
 }
 
 export interface DictionaryItem {
@@ -163,7 +169,7 @@ const DEFAULT_DATA: AppData = {
     theme: 'system',
     meetingNotesEnabled: false,
     floatingBarVisibility: 'always',
-    floatingBarPosition: null,
+    floatingBarPosition: DEFAULT_FLOATING_BAR_POSITION,
   },
   dictionary: [
     { id: '1', from: 'whisper', to: 'Whisper' },
@@ -211,6 +217,10 @@ export class Store {
       }
       if (!['gemini', 'openai'].includes(String(settings.writingProvider))) settings.formattingProvider = 'basic';
       if (settings.writingProvider === 'off') settings.instructModeEnabled = false;
+      // Migrate legacy free-drag { x, y } or null floatingBarPosition to a fixed screen preset.
+      if (!FLOATING_BAR_POSITION_IDS.includes(settings.floatingBarPosition as FloatingBarPosition)) {
+        settings.floatingBarPosition = DEFAULT_FLOATING_BAR_POSITION;
+      }
       // Removed speech choices return to setup without discarding history or other preferences.
       settings.setupCompleted = retiredSpeech ? false : previous.setupCompleted === undefined ? true : settings.setupCompleted;
       for (const key of ['groqApiKey', 'geminiApiKey', 'openaiApiKey'] as const) {

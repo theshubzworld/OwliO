@@ -1,6 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, Mic, Monitor, Moon, Sun } from 'lucide-react';
 import { BAR_DESIGNS, normalizeBarDesign, type BarDesign } from '../shared/barDesigns';
+import {
+  DEFAULT_FLOATING_BAR_POSITION,
+  FLOATING_BAR_POSITIONS,
+  getFloatingBarPositionMeta,
+  normalizeFloatingBarPosition,
+  type FloatingBarPosition,
+  type FloatingBarVisibility,
+} from '../shared/floatingBar';
 import { BarAvatar } from './BarAvatar';
 import { SegmentedControl, SettingGroup, SettingRow } from './ui';
 
@@ -39,18 +47,18 @@ export function AppearanceSettings({
   onShowBar,
   floatingBarVisibility = 'always',
   onVisibilityChange,
-  hasCustomPosition = false,
-  onResetPosition,
+  floatingBarPosition = DEFAULT_FLOATING_BAR_POSITION,
+  onPositionChange,
 }: {
   design: BarDesign;
   onSaved: (design: BarDesign) => void;
   theme?: 'system' | 'light' | 'dark';
   onThemeChange?: (theme: 'system' | 'light' | 'dark') => void;
   onShowBar?: () => void;
-  floatingBarVisibility?: 'always' | 'while_dictating' | 'hidden';
-  onVisibilityChange?: (visibility: 'always' | 'while_dictating' | 'hidden') => void;
-  hasCustomPosition?: boolean;
-  onResetPosition?: () => void;
+  floatingBarVisibility?: FloatingBarVisibility;
+  onVisibilityChange?: (visibility: FloatingBarVisibility) => void;
+  floatingBarPosition?: FloatingBarPosition;
+  onPositionChange?: (position: FloatingBarPosition) => void;
 }) {
   const [hoverDesign, setHoverDesign] = useState<BarDesign | null>(null);
   const [stageState, setStageState] = useState<PreviewState>('listening');
@@ -64,6 +72,8 @@ export function AppearanceSettings({
   const selected = normalizeBarDesign(design);
   const activeDesign = hoverDesign || selected;
   const activeInfo = BAR_DESIGNS.find((item) => item.id === activeDesign) || BAR_DESIGNS[0];
+  const selectedPosition = normalizeFloatingBarPosition(floatingBarPosition);
+  const selectedPositionMeta = getFloatingBarPositionMeta(selectedPosition);
 
   useEffect(() => {
     if (stageState !== 'listening') {
@@ -366,26 +376,38 @@ export function AppearanceSettings({
               />
             }
           />
-          <SettingRow
-            title="Screen position"
-            description={
-              hasCustomPosition
-                ? 'Custom position saved. Drag the floating companion anywhere on screen to move it.'
-                : 'Bottom center (default). Drag the floating companion anywhere on screen to move it.'
-            }
-            control={
-              onResetPosition && (
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  disabled={!hasCustomPosition}
-                  onClick={onResetPosition}
-                >
-                  Reset position
-                </button>
-              )
-            }
-          />
+          {onPositionChange && (
+            <SettingRow
+              title="Screen position"
+              description={`Anchored at ${selectedPositionMeta.label}. Choose a fixed spot on your screen — or right-click the companion anytime.`}
+              control={
+                <div className="bar-position-picker" role="radiogroup" aria-label="Floating bar screen position">
+                  <div className="bar-position-screen">
+                    {FLOATING_BAR_POSITIONS.map((slot) => {
+                      const active = selectedPosition === slot.id;
+                      return (
+                        <button
+                          key={slot.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          aria-label={slot.label}
+                          title={slot.label}
+                          className={`bar-position-slot slot-${slot.align} slot-${slot.edge}${active ? ' active' : ''}`}
+                          onClick={() => {
+                            if (!active) onPositionChange(slot.id);
+                          }}
+                        >
+                          <span className="bar-position-pill" aria-hidden="true" />
+                        </button>
+                      );
+                    })}
+                    <span className="bar-position-taskbar" aria-hidden="true" />
+                  </div>
+                </div>
+              }
+            />
+          )}
         </SettingGroup>
       )}
 
