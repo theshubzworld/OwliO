@@ -9,14 +9,6 @@ tests/.compiled/
 tests/.runtime/
 __pycache__/
 .firecrawl/
-release-artifacts/helper-build/
-release-artifacts/*/win-unpacked/
-release-artifacts/*/*.blockmap
-release-artifacts/*/*.yml
-release-artifacts/1.0.17/
-release-artifacts/1.0.18/
-release-artifacts/1.0.20/
-release-artifacts/1.0.21/
 .env
 cloud-config.json
 supabase/.temp/
