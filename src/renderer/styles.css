@@ -232,6 +232,10 @@ body {
 .pill-container[data-align="right"] .pill-controls:not(.idle) { flex-direction: row-reverse; padding-right: 0; padding-left: 12px; }
 .pill-container[data-align="right"] .pill-controls.processing { padding-right: 0; padding-left: 4px; }
 .pill-controls:not(.idle) .pill-mic { width: 32px; border-color: transparent; background: transparent; }
+.pill-container[data-flow-bar="true"] .pill-controls:not(.idle) .pill-mic { width: 48px; }
+.pill-container[data-flow-bar="true"] .pill-controls:not(.idle) { padding-left: 2px; gap: 6px; }
+.pill-container[data-flow-bar="true"][data-align="right"] .pill-controls:not(.idle) { padding-right: 2px; padding-left: 12px; }
+.pill-live-flow { font-variant-numeric: tabular-nums; font-size: 11px; color: #e4e4ec; }
 .pill-controls .pill-cancel { width: 28px; height: 28px; border-radius: 50%; border-color: transparent; background: transparent; color: #fff0d8; }
 .pill-controls .pill-cancel:hover { background: rgba(255, 255, 255, .14); border-color: rgba(255, 255, 255, .22); }
 .pill-controls .pill-mic.listening { color: #ff7777; }
@@ -256,6 +260,26 @@ body {
 .owl-thinking { transform-box: view-box; transform-origin: 80% 75%; animation: spin 1s linear infinite; }
 .owl-record-dot { animation: owl-recording 1.2s ease-in-out infinite; }
 .bar-avatar { width: 32px; height: 32px; flex-shrink: 0; overflow: visible; }
+.bar-avatar.is-flow { width: 48px; height: 32px; }
+.flow-bar, .flow-dot, .ear-smooth { transition: height 80ms ease, y 80ms ease, cy 80ms ease, transform 160ms ease, opacity 140ms ease; }
+.flow-orbit-arc { transform-box: fill-box; transform-origin: center; animation: spin 0.95s linear infinite; }
+.flow-breathe { transform-box: fill-box; transform-origin: center; animation: flow-breathe 2.4s ease-in-out infinite; }
+.flow-shimmer-1 { animation: flow-shimmer 1s ease-in-out infinite 0ms; }
+.flow-shimmer-2 { animation: flow-shimmer 1s ease-in-out infinite 160ms; }
+.flow-shimmer-3 { animation: flow-shimmer 1s ease-in-out infinite 320ms; }
+.flow-shimmer-4 { animation: flow-shimmer 1s ease-in-out infinite 480ms; }
+.flow-shimmer-5 { animation: flow-shimmer 1s ease-in-out infinite 640ms; }
+.vinyl-disc { transform-box: fill-box; transform-origin: center; }
+.vinyl-disc.spinning { animation: spin 2.2s linear infinite; }
+.parrot-body { transform-box: fill-box; transform-origin: center bottom; }
+.parrot-body.listening { animation: parrot-tilt 1.8s ease-in-out infinite; }
+.shell-body { transform-box: fill-box; transform-origin: center; }
+.shell-body.listening { animation: cloud-bounce 1.6s ease-in-out infinite; }
+.ripple-ring { transform-box: fill-box; transform-origin: center; animation: ripple-out 1.4s ease-out infinite; }
+@keyframes flow-shimmer { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
+@keyframes flow-breathe { 0%, 100% { opacity: 0.45; transform: scale(0.94); } 50% { opacity: 0.88; transform: scale(1.06); } }
+@keyframes parrot-tilt { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+@keyframes ripple-out { 0% { transform: scale(0.84); opacity: 0.72; } 100% { transform: scale(1.22); opacity: 0; } }
 .companion-eyes, .cat-body, .cat-ears, .cat-whiskers, .cloud-body, .mini-wave, .firefly-wing { transform-box: fill-box; transform-origin: center; }
 .companion-eyes { animation: owl-blink 7s ease-in-out infinite; }
 .companion-record-dot { animation: owl-recording 1.2s ease-in-out infinite; }
@@ -1939,6 +1963,11 @@ input[type="checkbox"][role="switch"]:disabled {
   height: 42px;
 }
 
+.appearance-stage-pill .bar-avatar.is-flow {
+  width: 60px;
+  height: 40px;
+}
+
 .appearance-stage-label {
   font-size: var(--text-xs);
   font-weight: 600;
@@ -2097,6 +2126,14 @@ input[type="checkbox"][role="switch"]:disabled {
   color: var(--accent);
 }
 
+.appearance-gallery-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
 .appearance-gallery {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -2144,6 +2181,11 @@ input[type="checkbox"][role="switch"]:disabled {
   width: 50px;
   height: 50px;
   transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.appearance-tile-preview .bar-avatar.is-flow {
+  width: 72px;
+  height: 48px;
 }
 
 .appearance-tile:hover .appearance-tile-preview .bar-avatar,

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, Mic, Monitor, Moon, Sun } from 'lucide-react';
-import { BAR_DESIGNS, normalizeBarDesign, type BarDesign } from '../shared/barDesigns';
+import { BAR_CATEGORIES, BAR_DESIGNS, normalizeBarDesign, type BarCategory, type BarDesign } from '../shared/barDesigns';
 import {
   DEFAULT_FLOATING_BAR_POSITION,
   FLOATING_BAR_POSITIONS,
@@ -16,12 +16,30 @@ type PreviewState = 'idle' | 'listening' | 'processing';
 
 const BOOP_LINES: Record<BarDesign, string[]> = {
   owl: ['Hoot! Ready to type!', 'All ears!', 'Whoo-hoo!'],
+  studio_owl: ['Headphones on! Ready!', 'Sound check — hoot!', 'Studio mode live!'],
+  fennec: ['Ears wide open!', 'I heard that!', 'Crystal clear!'],
+  bunny: ['Ears up & listening!', 'Hop to it!', 'Catching every word!'],
+  parrot: ['Loud & clear!', 'Say the word!', 'Right back at you!'],
   cat: ['Purr~ listening!', 'Mrrp! Ready!', 'All ears~'],
   cloud: ['Floating by~', 'Soft & clear!', 'Breezy!'],
   robot: ['Beep boop!', 'Mic online!', 'Systems go!'],
   waveform: ['Loud & clear!', 'Audio crisp!', 'Synced!'],
   pebble: ['Glowing bright!', 'Warm & steady~', 'Zen mode!'],
   firefly: ['Sparkle!', 'Lit & ready!', 'Buzzing by~'],
+  headphones: ['Tuned in!', 'Studio crisp!', 'Ready to record!'],
+  mic: ['On air!', 'Testing 1-2-3!', 'Broadcast ready!'],
+  vinyl: ['Needle dropped!', 'Spinning smooth~', 'Analog vibes!'],
+  radar: ['Signal locked!', 'Picking up clear!', 'Locked on voice!'],
+  shell: ['Listening close~', 'Ocean clear!', 'Soft & steady~'],
+  ripple: ['Waves ready!', 'Voice synced!', 'Smooth signal!'],
+  sound_capsule: ['Capsule ready.', 'Listening cleanly.', 'Quiet & sharp.'],
+  sonic_dots: ['Dots synced.', 'Smooth cadence.', 'Ready to speak.'],
+  liquid_wave: ['Fluid & ready.', 'Voice ribbon live.', 'Smooth signal.'],
+  prism_spectrum: ['Spectrum live.', 'Tuned across bands.', 'Crisp levels.'],
+  pulse_core: ['Lens active.', 'Focused on voice.', 'Standing by.'],
+  stealth_bar: ['Stealth mode.', 'Quietly listening.', 'Zero clutter.'],
+  studio_vu: ['Levels green.', 'Studio meter live.', 'Gain set.'],
+  halo_orbit: ['Halo synced.', 'Ready on cue.', 'Clean & calm.'],
 };
 
 const SPARKLE_STARS = [
@@ -61,6 +79,7 @@ export function AppearanceSettings({
   onPositionChange?: (position: FloatingBarPosition) => void;
 }) {
   const [hoverDesign, setHoverDesign] = useState<BarDesign | null>(null);
+  const [activeCategory, setActiveCategory] = useState<'all' | BarCategory>('all');
   const [stageState, setStageState] = useState<PreviewState>('listening');
   const [liveVolume, setLiveVolume] = useState(0.55);
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
@@ -72,6 +91,9 @@ export function AppearanceSettings({
   const selected = normalizeBarDesign(design);
   const activeDesign = hoverDesign || selected;
   const activeInfo = BAR_DESIGNS.find((item) => item.id === activeDesign) || BAR_DESIGNS[0];
+  const visibleDesigns = activeCategory === 'all'
+    ? BAR_DESIGNS
+    : BAR_DESIGNS.filter((item) => item.category === activeCategory);
   const selectedPosition = normalizeFloatingBarPosition(floatingBarPosition);
   const selectedPositionMeta = getFloatingBarPositionMeta(selectedPosition);
 
@@ -296,12 +318,24 @@ export function AppearanceSettings({
 
       {/* Uniform Companion Gallery */}
       <section className="v2-group appearance-settings" aria-labelledby="appearance-heading">
-        <div className="v2-group-header">
-          <h2 id="appearance-heading" className="v2-group-title">Floating bar companion</h2>
-          <span className="muted" style={{ fontSize: 'var(--text-xs)' }}>Hover any companion to preview above</span>
+        <div className="v2-group-header appearance-gallery-header">
+          <div>
+            <h2 id="appearance-heading" className="v2-group-title">Floating bar companion</h2>
+            <span className="muted" style={{ fontSize: 'var(--text-xs)' }}>Hover any companion to preview above</span>
+          </div>
+          <SegmentedControl<'all' | BarCategory>
+            size="sm"
+            ariaLabel="Filter companion category"
+            value={activeCategory}
+            onChange={setActiveCategory}
+            options={BAR_CATEGORIES.map((cat) => ({
+              value: cat.id,
+              label: cat.id === 'all' ? `${cat.label} (${BAR_DESIGNS.length})` : cat.label,
+            }))}
+          />
         </div>
         <div className="appearance-gallery" role="group" aria-label="Bar design">
-          {BAR_DESIGNS.map((item) => {
+          {visibleDesigns.map((item) => {
             const isSelected = selected === item.id;
             const isHovered = hoverDesign === item.id;
             return (

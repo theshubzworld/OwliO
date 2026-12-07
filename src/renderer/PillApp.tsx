@@ -3,7 +3,7 @@ import { CircleDot, ChevronUp, X } from 'lucide-react';
 import { formatShortcut } from '../shared/shortcuts';
 import { AudioRecorder } from './audioRecorder';
 import { BarAvatar } from './BarAvatar';
-import { normalizeBarDesign, type BarDesign } from '../shared/barDesigns';
+import { isCompactBarDesign, normalizeBarDesign, type BarDesign } from '../shared/barDesigns';
 import {
   DEFAULT_FLOATING_BAR_POSITION,
   getFloatingBarPositionMeta,
@@ -206,6 +206,7 @@ export const PillApp: React.FC = () => {
 
   const shortcutLabel = formatShortcut(hotkey);
   const busy = state === 'starting' || state === 'listening' || state === 'processing';
+  const isFlowBar = isCompactBarDesign(barDesign);
   const { align, edge } = getFloatingBarPositionMeta(position);
   const micAriaLabel =
     state === 'error'
@@ -218,6 +219,7 @@ export const PillApp: React.FC = () => {
     <div
       className="pill-container"
       data-bar-design={barDesign}
+      data-flow-bar={isFlowBar ? 'true' : undefined}
       data-align={align}
       data-edge={edge}
       onContextMenu={handleContextMenu}
@@ -247,12 +249,14 @@ export const PillApp: React.FC = () => {
             <BarAvatar design={barDesign} state={state} awake={hovered} volume={volume} />
           </button>
           {state === 'listening' ? (
-            <div className="pill-live" aria-live="polite">
-              <div className="waveform-bars">
-                {[0.6, 1.1, 1.4, 0.9, 0.5].map((scale, index) => (
-                  <span key={index} className="wave-bar" style={{ height: getBarHeight(scale) }} />
-                ))}
-              </div>
+            <div className={`pill-live${isFlowBar ? ' pill-live-flow' : ''}`} aria-live="polite">
+              {!isFlowBar && (
+                <div className="waveform-bars">
+                  {[0.6, 1.1, 1.4, 0.9, 0.5].map((scale, index) => (
+                    <span key={index} className="wave-bar" style={{ height: getBarHeight(scale) }} />
+                  ))}
+                </div>
+              )}
               <span aria-label={`Listening, ${duration} seconds`}>{duration}s</span>
             </div>
           ) : state !== 'idle' ? (
